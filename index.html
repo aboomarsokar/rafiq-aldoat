@@ -12,13 +12,28 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="رفيق الدعاة">
 <title>رفيق الدعاة</title>
+<link rel="preload" href="fonts/plex-arabic-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/plex-arabic-600-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/amiri-700-title.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* الخط: IBM Plex Sans Arabic للواجهة كلها، وAmiri لاسم البرنامج وحده (حروفه فقط). محفوظة محلياً لتعمل دون إنترنت. */
+@font-face{font-family:"Plex Arabic";font-weight:400;font-display:swap;src:url(fonts/plex-arabic-400-arabic.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"Plex Arabic";font-weight:500;font-display:swap;src:url(fonts/plex-arabic-500-arabic.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"Plex Arabic";font-weight:600;font-display:swap;src:url(fonts/plex-arabic-600-arabic.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"Plex Arabic";font-weight:700;font-display:swap;src:url(fonts/plex-arabic-700-arabic.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"Plex Arabic";font-weight:400;font-display:swap;src:url(fonts/plex-arabic-400-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+@font-face{font-family:"Plex Arabic";font-weight:500;font-display:swap;src:url(fonts/plex-arabic-500-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+@font-face{font-family:"Plex Arabic";font-weight:600;font-display:swap;src:url(fonts/plex-arabic-600-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+@font-face{font-family:"Plex Arabic";font-weight:700;font-display:swap;src:url(fonts/plex-arabic-700-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+@font-face{font-family:"Amiri Title";font-weight:700;font-display:block;src:url(fonts/amiri-700-title.woff2) format("woff2")}
 :root{
+  --font:"Plex Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
   --bg:#f5f3ec;--card:#fff;--ink:#1d2621;--muted:#5b665f;--line:#e3dfd3;
   --accent:#2e6a4d;--accent-ink:#fff;--accent-soft:#e2eee6;
   --ok:#2e7a4e;--no:#b0412e;--sw:#9a650f;--on:#fff;
+  --ok-soft:#eaf4ed;--no-soft:#fbece8;--sw-soft:#f8efdc;
   --zero:#fbecc6;--zero-ink:#7a5408;
-  --shadow:0 1px 2px rgba(20,30,25,.05),0 4px 14px rgba(20,30,25,.04);
+  --shadow:none;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
@@ -26,13 +41,20 @@
     --bg:#121613;--card:#1b211d;--ink:#e6ebe7;--muted:#97a29b;--line:#2b332e;
     --accent:#73c296;--accent-ink:#0f1a14;--accent-soft:#1f3328;
     --ok:#73c296;--no:#ee8a76;--sw:#e2b35f;--on:#111712;
+    --ok-soft:#1b2c21;--no-soft:#2e1d19;--sw-soft:#2d2412;
     --zero:#3a2f12;--zero-ink:#f0cf86;--shadow:none;color-scheme:dark;
   }
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font);font-feature-settings:"tnum" 0;padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+::selection{background:var(--accent-soft);color:var(--ink)}
+input,textarea{caret-color:var(--accent)}
+input[type=radio],input[type=checkbox]{accent-color:var(--accent)}
+table,.meta,.stat b,.dayinfo,.p-sub,.dline{font-variant-numeric:tabular-nums}
+.tablewrap::-webkit-scrollbar{height:6px}
+.tablewrap::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
 body.locked{overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:disabled{cursor:default}
@@ -42,17 +64,20 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 
 .top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
 .top-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px}
-.logo{width:36px;height:36px;border-radius:11px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
 .logo svg{width:22px;height:22px}
-.top h1{font-size:18px;margin:0;line-height:1.25}
-.top p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.3}
+.brand{flex:1;min-width:0}
+.top h1{font-family:"Amiri Title",var(--font);font-weight:700;font-size:23px;margin:0;line-height:1.15;letter-spacing:0}
+.top p{margin:1px 0 0;font-size:12.5px;color:var(--muted);line-height:1.35}
+.install{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:99px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:14px;flex:none}
+.install svg.i{width:17px;height:17px}
 
 main{max-width:720px;margin:0 auto;padding:14px 16px 24px}
 
 .tabs{position:fixed;bottom:0;inset-inline:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs-in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 .tabs button{background:none;border:0;padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted);min-height:58px}
-.tabs button[aria-current=page]{color:var(--accent);font-weight:650}
+.tabs button[aria-current=page]{color:var(--accent);font-weight:600}
 .tabs svg.i{width:24px;height:24px}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
@@ -84,23 +109,32 @@ h2 small,h3 small{font-weight:500;color:var(--muted);font-size:14px}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:2px 10px;border-radius:99px;background:var(--line);color:var(--ink);white-space:nowrap}
 .chip.ok{background:var(--accent-soft);color:var(--accent)}
 .chip.warn{background:var(--zero);color:var(--zero-ink)}
-.tools{display:flex;gap:8px;margin:0 0 12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .tools .btn{flex:1}
+.tools .ok-btn{flex-basis:100%;background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 35%,var(--line));color:var(--ok)}
+.ok-btn .cnt{min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--ok);color:var(--card);font-size:13px;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
 
 .banner{display:flex;align-items:center;gap:10px;background:var(--zero);color:var(--zero-ink);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}
 .banner span{flex:1}
 .banner .btn{min-height:36px;padding:0 12px;background:transparent;border-color:currentColor;color:inherit}
 
 .rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.row{background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow)}
-.row.is-set{border-inline-start-color:var(--accent)}
-.row.is-done{border-inline-start-color:var(--ok)}
-.row.is-miss{border-inline-start-color:var(--no)}
+.row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;transition:background-color .2s,border-color .2s}
+.row.is-done{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 28%,var(--line))}
+.row.is-miss{background:var(--no-soft);border-color:color-mix(in srgb,var(--no) 28%,var(--line))}
+.row.is-done .who,.row.is-miss .who{background:var(--card)}
+.st-mark{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:600;margin-inline-start:auto}
+.st-mark svg.i{width:15px;height:15px;stroke-width:2.4}
+.st-mark.ok{color:var(--ok)}
+.st-mark.no{color:var(--no)}
+.st-mark.sw{color:var(--sw)}
+.prog{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 2px 0}
+.prog i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .3s cubic-bezier(.2,.8,.2,1)}
 .r-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.wname{font-weight:650}
+.wname{font-weight:600}
 .tag{font-size:11.5px;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:500}
 .r-bot{display:flex;gap:6px;align-items:center}
-.who{flex:1;min-width:0;text-align:start;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who{flex:1;min-width:0;text-align:start;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who.unset{color:var(--accent);border-style:dashed;border-color:var(--accent);font-weight:500;background:transparent}
 .ic.ok[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--on)}
 .ic.no[aria-pressed=true]{background:var(--no);border-color:var(--no);color:var(--on)}
@@ -119,6 +153,7 @@ h2 small,h3 small{font-weight:500;color:var(--muted);font-size:14px}
 .s-card{display:flex;align-items:center;gap:10px;padding:10px 12px;width:100%;text-align:start}
 .s-card .grow{flex:1;min-width:0}
 .s-card b{display:block}
+.s-card > svg.i{flex:none;width:18px;height:18px;color:var(--muted)}
 .w-card{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 4px}
 .w-card.off{opacity:.6}
 .w-name{flex:1;background:none;border:0;text-align:start;padding:8px;min-height:44px;font-weight:600;display:flex;align-items:center;gap:8px;border-radius:10px}
@@ -127,7 +162,7 @@ h2 small,h3 small{font-weight:500;color:var(--muted);font-size:14px}
 
 .seg{display:flex;gap:4px;background:var(--line);border-radius:12px;padding:3px;margin:0 0 12px;overflow-x:auto}
 .seg button{flex:1;border:0;background:none;border-radius:9px;padding:7px 10px;font-size:14px;white-space:nowrap;color:var(--muted)}
-.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:650;box-shadow:var(--shadow)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(20,30,25,.12)}
 
 .rep-head{display:flex;gap:8px;align-items:center;margin-bottom:12px}
 .rep-head select{flex:1}
@@ -140,12 +175,12 @@ th,td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line);font
 tr:last-child>*{border-bottom:0}
 thead th{font-size:12.5px;font-weight:600;vertical-align:bottom;color:var(--muted);line-height:1.35}
 .matrix thead th{min-width:64px;max-width:90px}
-.sticky{position:sticky;right:0;background:var(--card);text-align:start;min-width:100px;z-index:1;border-inline-end:1px solid var(--line)}
-.matrix td.zero{background:var(--zero);color:var(--zero-ink);font-weight:650}
+.sticky{position:sticky;right:0;background:var(--card);text-align:start;min-width:100px;z-index:1;border-inline-end:1px solid var(--line);white-space:nowrap}
+.matrix td.zero{background:var(--zero);color:var(--zero-ink);font-weight:600}
 .matrix td.na{color:var(--muted)}
 .tot{font-weight:700}
 .linkish{all:unset;cursor:pointer;color:var(--accent);text-decoration:underline dotted;text-underline-offset:3px}
-.name-btn{all:unset;cursor:pointer;font-weight:650}
+.name-btn{all:unset;cursor:pointer;font-weight:600}
 .part td:first-child,.part th:first-child{text-align:start}
 .barw{display:flex;align-items:center;gap:6px;min-width:96px}
 .barw i{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden;display:block}
@@ -164,6 +199,8 @@ thead th{font-size:12.5px;font-weight:600;vertical-align:bottom;color:var(--mute
 .guide li.key{background:var(--accent-soft);outline:2px solid var(--ok)}
 .guide p{margin:0;font-size:15px;line-height:1.6}
 .guide .ic{pointer-events:none}
+.steps{margin:0 0 12px;padding-inline-start:22px;display:grid;gap:8px;line-height:1.7}
+.steps svg.i{width:17px;height:17px;vertical-align:-3px;color:var(--accent)}
 .hint-box{display:flex;gap:10px;align-items:center;background:var(--accent-soft);color:var(--ink);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px;line-height:1.6}
 .hint-box .ic{pointer-events:none}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
@@ -188,7 +225,7 @@ fieldset.fld>legend+*{clear:both}
 .exc li span{flex:1;font-size:14px}
 .quick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
 .quick button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 12px;font-size:13.5px;min-height:34px}
-.quick button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:650}
+.quick button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
 .panel h2{margin:0 0 10px;font-size:16px}
 .panel p{margin:0 0 10px}
@@ -206,10 +243,10 @@ fieldset.fld>legend+*{clear:both}
 .pick{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:start;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:6px;min-height:54px}
 .pick.cur{border-color:var(--accent);background:var(--accent-soft)}
 .pick:disabled{opacity:.5}
-.p-name{font-weight:650;display:flex;gap:8px;align-items:center}
+.p-name{font-weight:600;display:flex;gap:8px;align-items:center}
 .p-sub{font-size:13px;color:var(--muted)}
 .p-sub.zero{color:var(--zero-ink);font-weight:600}
-.badge{font-size:11.5px;background:var(--accent);color:var(--accent-ink);padding:0 8px;border-radius:99px;font-weight:650}
+.badge{font-size:11.5px;background:var(--accent);color:var(--accent-ink);padding:0 8px;border-radius:99px;font-weight:600}
 .grp{font-size:13.5px;color:var(--muted);margin:14px 2px 6px;font-weight:600}
 .grp:first-child{margin-top:0}
 
@@ -239,10 +276,11 @@ fieldset.fld>legend+*{clear:both}
 <header class="top">
   <div class="top-in">
     <div class="logo" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19l8-8"/></svg></div>
-    <div>
+    <div class="brand">
       <h1>رفيق الدعاة</h1>
       <p>لتنظيم أعمال الخارجين في سبيل الله</p>
     </div>
+    <button class="install" data-act="install" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></svg>تثبيت</button>
   </div>
 </header>
 
@@ -316,6 +354,7 @@ const wday = s => WD[new Date(toT(s)).getUTCDay()];
 const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 const r1 = x => Math.round(x * 10) / 10;
 function daysWord(n){ return n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يوماً`; }
+function worksWord(n){ return n === 1 ? 'عمل واحد' : n === 2 ? 'عملان' : n <= 10 ? `${n} أعمال` : `${n} عملاً`; }
 function timesWord(n){ return n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتين' : n <= 10 ? `${n} مرات` : `${n} مرة`; }
 
 /* ============ الحالة ============ */
@@ -465,13 +504,16 @@ function rowHTML({ w, a }){
   const who = a?.who, by = a?.by, st = a?.status || 'pending';
   const ids = `data-w="${w.id}"${a ? ` data-a="${a.id}"` : ''}`;
   let cls = 'row', note = '', noteCls = '';
-  if (st === 'done') cls += ' is-done'; else if (st === 'missed') cls += ' is-miss'; else if (who) cls += ' is-set';
+  if (st === 'done') cls += ' is-done'; else if (st === 'missed') cls += ' is-miss';
   if (by) { note = `أعطاه ${nm(by)} بدلاً من ${nm(who)}`; noteCls = 'sw'; }
-  else if (st === 'missed') { note = who ? `لم يُنجزه ${nm(who)}` : 'لم يُقَم هذا العمل'; noteCls = 'no'; }
+  else if (st === 'missed' && !who) { note = 'لم يُقَم هذا العمل'; noteCls = 'no'; }
   const s = who && sheikh(who);
   const warn = s && !presentOn(s, ui.date) ? ` <span class="warn-t">${esc(absenceReason(s, ui.date))}</span>` : '';
+  const mark = by ? `<span class="st-mark sw">${I.swap}استُبدل</span>`
+    : st === 'done' ? `<span class="st-mark ok">${I.check}أُنجز</span>`
+    : st === 'missed' ? `<span class="st-mark no">${I.x}لم يُنجز</span>` : '';
   return `<li class="${cls}">
-    <div class="r-top"><span class="wname">${esc(w.name)}</span>${w.cat !== 'daily' ? `<span class="tag">${CATSHORT[w.cat]}</span>` : ''}${warn}</div>
+    <div class="r-top"><span class="wname">${esc(w.name)}</span>${w.cat !== 'daily' ? `<span class="tag">${CATSHORT[w.cat]}</span>` : ''}${warn}${mark}</div>
     <div class="r-bot">
       <button class="who${who ? '' : ' unset'}" data-act="pickWho" ${ids}>${who ? esc(nm(who)) : 'اختر الشيخ'}</button>
       <button class="ic ok" data-act="setDone" ${ids} aria-pressed="${st === 'done' && !by}" aria-label="أنجزه">${I.check}</button>
@@ -484,7 +526,7 @@ function rowHTML({ w, a }){
 /* يبقى ظاهراً حتى يُعلَّم أول عمل منجزاً */
 function firstHint(){
   if (S.asg.some(a => a.status === 'done')) return '';
-  return `<div class="hint-box noprint"><span class="ic ok" aria-pressed="true">${I.check}</span><span>بعد أن يُؤدّى العمل اضغط <b>✓</b> بجانبه؛ فالكشف لا يحسب إلا ما عُلِّم. <button class="linkish" data-act="showGuide">طريقة الاستعمال</button></span></div>`;
+  return `<div class="hint-box noprint"><span class="ic ok" aria-pressed="true">${I.check}</span><span>بعد أن يُؤدّى العمل اضغط هذا الزر بجانبه؛ فالكشف لا يحسب إلا ما عُلِّم. <button class="linkish" data-act="showGuide">طريقة الاستعمال</button></span></div>`;
 }
 function viewToday(){
   if (!S.sheikhs.length) return `<div class="empty">
@@ -502,18 +544,26 @@ function viewToday(){
   const banner = used && (lb === null || lb >= 2)
     ? `<div class="banner noprint"><span>${lb === null ? 'لم تُحفظ نسخة احتياطية بعد.' : `آخر نسخة احتياطية قبل ${daysWord(lb)}.`} البيانات على هذا الهاتف وحده.</span><button class="btn" data-act="exportBackup">احفظ نسخة</button></div>` : '';
   const storageWarn = storageOK ? '' : `<div class="banner"><span>المتصفح يمنع الحفظ على الجهاز؛ البيانات ستضيع عند الإغلاق.</span></div>`;
+  // الأمس: إن بقيت فيه أعمال لم تُعلَّم (والأمير استعمله فعلاً) نبّه إليه من شاشة اليوم
+  const y = addDays(d, -1);
+  const yLeft = isToday && y >= S.trip.start && S.asg.some(a => a.date === y)
+    ? rowsFor(y).filter(r => r.a?.status !== 'done' && r.a?.status !== 'missed').length : 0;
+  const yBanner = yLeft ? `<div class="banner noprint"><span>في الأمس ${worksWord(yLeft)} لم ${yLeft === 1 ? 'يُعلَّم' : 'تُعلَّم'}؛ والكشف لا يحسبها.</span><button class="btn" data-act="goYesterday">افتح الأمس</button></div>` : '';
+  const toMark = rows.filter(r => r.a?.who && r.a.status === 'pending').length;
   return `${storageWarn}
   <div class="daybar">
     <button class="ic" data-act="prevDay" aria-label="اليوم السابق" ${n <= 1 ? 'disabled' : ''}>${I.prev}</button>
     <button class="dayinfo" data-act="goToday"><b>اليوم ${n} من ${S.trip.days}</b><span>${wday(d)} ${fmt(d)}</span>${isToday ? '' : '<em>اضغط للعودة إلى اليوم</em>'}</button>
     <button class="ic" data-act="nextDay" aria-label="اليوم التالي" ${n >= S.trip.days ? 'disabled' : ''}>${I.next}</button>
   </div>
-  <div class="meta"><span>الحاضرون <b>${pres.length}</b> من ${S.sheikhs.length}</span><span>أُنجز <b>${doneN}</b> من ${rows.length}</span>
+  <div class="prog" role="progressbar" aria-label="ما أُنجز من أعمال اليوم" aria-valuemin="0" aria-valuemax="${rows.length}" aria-valuenow="${doneN}"><i style="width:${rows.length ? Math.round(doneN / rows.length * 100) : 0}%"></i></div>
+  <div class="meta"><span>أُنجز <b>${doneN}</b> من ${rows.length}</span><span>الحاضرون <b>${pres.length}</b> من ${S.sheikhs.length}</span>
     ${away.map(s => `<span class="chip warn">${esc(s.name)}: ${esc(absenceReason(s, d))}</span>`).join('')}</div>
-  ${banner}${firstHint()}
+  ${yBanner}${banner}${firstHint()}
   <div class="tools noprint">
     <button class="btn" data-act="fillAll">${I.magic} وزّع الفارغ</button>
     <button class="btn" data-act="addWork">${I.plus} إضافة عمل</button>
+    ${toMark ? `<button class="btn ok-btn" data-act="markAllDone">${I.check} علّم الباقي منجزاً <span class="cnt">${toMark}</span></button>` : ''}
   </div>
   <ul class="rows">${rows.map(rowHTML).join('')}</ul>`;
 }
@@ -616,11 +666,13 @@ function periodTxt(s){
 }
 function viewSheikhs(){
   const t = clampDate(todayStr());
+  const presN = S.sheikhs.filter(s => presentOn(s, t)).length;
   return `<div class="bar"><h2>المشايخ <small>${S.sheikhs.length}</small></h2><button class="btn primary" data-act="addSheikhs">${I.plus} إضافة</button></div>
-  ${S.sheikhs.length ? `<ul class="cards">${S.sheikhs.map(s => {
+  ${S.sheikhs.length ? `<p class="meta"><span>حاضر اليوم <b>${presN}</b> من ${S.sheikhs.length}</span>${presN < S.sheikhs.length ? `<span>غائب <b>${S.sheikhs.length - presN}</b></span>` : ''}</p>
+  <ul class="cards">${S.sheikhs.map(s => {
     const r = absenceReason(s, t);
     return `<li><button class="card s-card" data-act="editSheikh" data-sid="${s.id}"><span class="grow"><b>${esc(s.name)}</b><span class="small muted">${esc(periodTxt(s))}</span></span>
-      <span class="chip ${r ? 'warn' : 'ok'}">${esc(r || 'حاضر')}</span></button></li>`;
+      ${r ? `<span class="chip warn">${esc(r)}</span>` : ''}${I.next}</button></li>`;
   }).join('')}</ul><p class="hint">اضغط الاسم لتعديله، ولتحديد مدة خروجه أو إضافة عذر.</p>`
   : '<div class="empty"><p>لم يُضف أحد بعد.</p></div>'}`;
 }
@@ -736,7 +788,12 @@ function viewSettings(){
   <div class="panel"><h2>خروج جديد</h2>
     <p class="small muted">يمسح المشايخ والتوزيع كله، ويُبقي قائمة الأعمال. احفظ نسخة قبله.</p>
     <button class="btn danger block" data-act="newTrip">بدء خروج جديد</button></div>
-  <button class="btn block" data-act="showGuide">طريقة الاستعمال</button>
+  <div class="panel"><h2>التطبيق على الهاتف</h2>
+    ${isStandalone()
+      ? '<p class="small muted">مثبّت على الشاشة الرئيسية، ويعمل دون إنترنت.</p>'
+      : `<p class="small muted">ثبّته على الشاشة الرئيسية ليُفتح كتطبيقٍ مستقلّ بلا شريط المتصفح، ويعمل دون إنترنت.</p>
+    <button class="btn primary block" data-act="install">${I.load} تثبيت التطبيق</button>`}
+    <button class="btn block" data-act="showGuide">طريقة الاستعمال</button></div>
   <p class="hint" style="text-align:center">رفيق الدعاة · يعمل دون إنترنت</p>`;
 }
 
@@ -771,6 +828,15 @@ const A = {
   prevDay(){ if (dayNo(ui.date) > 1) { ui.date = addDays(ui.date, -1); render(); } },
   nextDay(){ if (dayNo(ui.date) < S.trip.days) { ui.date = addDays(ui.date, 1); render(); } },
   goToday(){ ui.date = clampDate(todayStr()); render(); },
+  goYesterday(){ ui.date = addDays(clampDate(todayStr()), -1); render(); scrollTo(0, 0); },
+  markAllDone(){
+    const list = rowsFor(ui.date).filter(r => r.a?.who && r.a.status === 'pending');
+    if (!list.length) return;
+    if (!confirm(`علّم الأعمال الباقية (${list.length}) منجزةً كما وُزّعت؟\nما لم يُقَم منها علّمه بعد ذلك بزر «لم يُنجز».`)) return;
+    for (const { a } of list) a.status = 'done';
+    commit();
+    toast(`عُلِّمت الأعمال الباقية منجزةً (${list.length})`);
+  },
 
   pickWho(ds){ openPicker(ds, 'who'); },
   pickBy(ds){
@@ -838,6 +904,13 @@ const A = {
     else { closeSheet(); commit(); }
   },
   showGuide(){ showGuide(); },
+  async install(){
+    if (!installEvt) return installSheet();
+    const e = installEvt; installEvt = null;
+    e.prompt();
+    try { await e.userChoice; } catch {}
+    syncInstall();
+  },
   guideOk(){ S.guideSeen = true; save(); closeSheet(); },
   editSheikh(ds){ ui.draft = JSON.parse(JSON.stringify(sheikh(ds.sid))); ui.draft.excuses ||= []; sheikhSheet(); },
   addExc(){
@@ -985,6 +1058,29 @@ if (ui.tab === 'settings') LIVE.trip();
 new MutationObserver(() => { if (ui.tab === 'settings') LIVE.trip(); }).observe($('#view'), { childList: true });
 
 navigator.storage?.persist?.().catch(() => {});
+/* ============ التثبيت على الشاشة الرئيسية ============ */
+let installEvt = null;
+function isStandalone(){ return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+const isIOS = !/android/i.test(navigator.userAgent)
+  && (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+function syncInstall(){ const b = document.querySelector('header .install'); if (b) b.hidden = isStandalone(); }
+function installSheet(){
+  const steps = isIOS
+    ? `<li>افتح هذه الصفحة في <b>Safari</b>.</li>
+       <li>اضغط زر المشاركة ${I.share} أسفل الشاشة.</li>
+       <li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم <b>«إضافة»</b>.</li>`
+    : `<li>افتح هذه الصفحة في <b>Chrome</b> (إن فُتحت من واتساب فاختر «فتح في Chrome»).</li>
+       <li>اضغط قائمة المتصفح <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.8" fill="currentColor" stroke="none"/></svg> أعلى الشاشة.</li>
+       <li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>`;
+  openSheet('تثبيت التطبيق', `<ol class="steps">${steps}</ol>
+    <p class="small muted">بعدها يظهر «رفيق الدعاة» بين تطبيقات الهاتف، ويُفتح دون إنترنت. البيانات نفسها تبقى؛ لا يضيع شيء.</p>
+    <div class="sheet-actions"><button class="btn primary" data-act="closeSheet">حسناً</button></div>`);
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; syncInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; syncInstall(); if (ui.tab === 'settings') render(); toast('ثُبّت التطبيق على الشاشة الرئيسية'); });
+matchMedia('(display-mode: standalone)').addEventListener?.('change', () => { syncInstall(); render(); });
+syncInstall();
+
 if ('serviceWorker' in navigator && location.protocol !== 'file:')
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>

@@ -1,7 +1,9 @@
 // رفيق الدعاة — عامل الخدمة: يحفظ ملفات البرنامج ليعمل دون إنترنت.
 // غيّر رقم الإصدار عند كل تعديل على الملفات ليُحدَّث البرنامج على الهواتف.
-const CACHE = 'rafiq-aldoat-v4';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'rafiq-aldoat-v5';
+const FONTS = [400, 500, 600, 700].flatMap(w => [`./fonts/plex-arabic-${w}-arabic.woff2`, `./fonts/plex-arabic-${w}-latin.woff2`]);
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
+  './fonts/amiri-700-title.woff2', ...FONTS];
 
 // cache:'reload' يتخطّى ذاكرة المتصفح فيُخزَّن الإصدار الجديد فعلاً لا نسخةٌ قديمة منه.
 self.addEventListener('install', e => {
