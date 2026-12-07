@@ -993,7 +993,7 @@ function workSheet(w){
 
 /* ---------- الإعدادات ---------- */
 function viewSettings(){
-  const quick = [[3,'3 أيام'],[10,'10 أيام'],[15,'15 يوماً'],[40,'40 يوماً'],[120,'4 أشهر']];
+  const quick = [[3,'3 أيام'],[40,'40 يوماً'],[120,'4 أشهر']];
   return `<div class="panel"><h2>الخروج</h2>
     <label class="fld"><span>اسم الخروج أو الجهة (اختياري)</span><input id="t-name" value="${esc(S.trip.name)}" placeholder="مثلاً: خروج 40 يوماً — مسجد النور"></label>
     <label class="fld"><span>يبدأ</span><input type="date" id="t-start" value="${S.trip.start}" data-live="trip"></label>
