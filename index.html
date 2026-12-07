@@ -118,7 +118,7 @@ h2 small,h3 small{font-weight:500;color:var(--muted);font-size:14px}
 .banner span{flex:1}
 .banner .btn{min-height:36px;padding:0 12px;background:transparent;border-color:currentColor;color:inherit}
 
-.rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;transition:background-color .2s,border-color .2s}
 .row.is-done{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 28%,var(--line))}
 .row.is-miss{background:var(--no-soft);border-color:color-mix(in srgb,var(--no) 28%,var(--line))}
@@ -243,7 +243,9 @@ fieldset.fld>legend+*{clear:both}
 .pick{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:start;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:6px;min-height:54px}
 .pick.cur{border-color:var(--accent);background:var(--accent-soft)}
 .pick:disabled{opacity:.5}
-.p-name{font-weight:600;display:flex;gap:8px;align-items:center}
+.pick.out{margin-top:12px;border-style:dashed}
+.pick.out .p-name{display:inline-flex;align-items:center;gap:6px;color:var(--accent)}
+.pick.out .p-name svg.i{width:16px;height:16px}.p-name{font-weight:600;display:flex;gap:8px;align-items:center}
 .p-sub{font-size:13px;color:var(--muted)}
 .p-sub.zero{color:var(--zero-ink);font-weight:600}
 .badge{font-size:11.5px;background:var(--accent);color:var(--accent-ink);padding:0 8px;border-radius:99px;font-weight:600}
@@ -255,6 +257,13 @@ fieldset.fld>legend+*{clear:both}
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* الاحتفال: طبقةٌ فوق كل شيء لا تعترض اللمس */
+#party{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+#party i{position:absolute;left:0;top:0;display:block;will-change:transform,opacity}
+#party .ring{border:2.5px solid var(--ok);border-radius:50%;background:transparent}
+.cheer{position:fixed;left:50%;top:38%;z-index:71;pointer-events:none;transform:translate(-50%,-50%);background:var(--card);color:var(--ink);border:1px solid color-mix(in srgb,var(--ok) 40%,var(--line));border-radius:20px;padding:18px 22px;text-align:center;box-shadow:0 18px 50px rgba(20,40,28,.22);min-width:230px}
+.cheer b{display:block;font-size:22px;color:var(--ok);margin-bottom:2px}
+.cheer span{font-size:14px;color:var(--muted)}
 
 .print-title{display:none}
 @page{size:A4 landscape;margin:10mm}
@@ -373,7 +382,9 @@ const dateOf = n => addDays(S.trip.start, n - 1);
 const clampDate = d => d < S.trip.start ? S.trip.start : d > tripEnd() ? tripEnd() : d;
 const work = id => S.works.find(w => w.id === id);
 const sheikh = id => S.sheikhs.find(s => s.id === id);
-const nm = id => sheikh(id)?.name ?? '—';
+/* شيخ من خارج الجماعة: معرّفٌ ثابتٌ في who أو by، واسمه في a.guest */
+const GUEST = 'guest';
+const nm = (id, a) => id === GUEST ? (a?.guest ? `${a.guest} (من خارج الجماعة)` : 'شيخ من خارج الجماعة') : sheikh(id)?.name ?? '—';
 const sFrom = s => s.from || S.trip.start;
 const sTo = s => s.to || tripEnd();
 const excusedOn = (s, d) => (s.excuses || []).some(e => d >= e.from && d <= e.to);
@@ -441,11 +452,12 @@ function stats(U){
   for (const a of S.asg) {
     if (a.date > U || a.date < S.trip.start) continue;
     if (a.status === 'done') {
+      if (a.by && cnt[a.who]) replaced[a.who]++;
+      // ما أدّاه من هو خارج الجماعة لا يُحسب لأحد، ولا يزيد حصص الحاضرين
       const p = a.by || a.who; if (!cnt[p]) continue;
       cnt[p][a.workId] = (cnt[p][a.workId] || 0) + 1;
       if (!last[p][a.workId] || a.date > last[p][a.workId]) last[p][a.workId] = a.date;
       done[p]++; perDay[a.date] = (perDay[a.date] || 0) + 1;
-      if (a.by && cnt[a.who]) replaced[a.who]++;
     } else if (a.status === 'missed' && a.who && cnt[a.who]) missed[a.who]++;
   }
   const end = U < tripEnd() ? U : tripEnd();
@@ -464,6 +476,7 @@ let ui = { tab: 'today', date: clampDate(todayStr()), repDay: null, repCat: 'dai
 function commit(){
   // الأعمال اليومية التي أُفرغت لا يبقى لها سجل
   S.asg = S.asg.filter(a => !(work(a.workId)?.cat === 'daily' && !a.who && a.status === 'pending'));
+  for (const a of S.asg) if ('guest' in a && a.who !== GUEST && a.by !== GUEST) delete a.guest;
   save(); render();
 }
 let toastTimer;
@@ -505,7 +518,7 @@ function rowHTML({ w, a }){
   const ids = `data-w="${w.id}"${a ? ` data-a="${a.id}"` : ''}`;
   let cls = 'row', note = '', noteCls = '';
   if (st === 'done') cls += ' is-done'; else if (st === 'missed') cls += ' is-miss';
-  if (by) { note = `أعطاه ${nm(by)} بدلاً من ${nm(who)}`; noteCls = 'sw'; }
+  if (by) { note = `أعطاه ${nm(by, a)} بدلاً من ${nm(who, a)}`; noteCls = 'sw'; }
   else if (st === 'missed' && !who) { note = 'لم يُقَم هذا العمل'; noteCls = 'no'; }
   const s = who && sheikh(who);
   const warn = s && !presentOn(s, ui.date) ? ` <span class="warn-t">${esc(absenceReason(s, ui.date))}</span>` : '';
@@ -513,9 +526,9 @@ function rowHTML({ w, a }){
     : st === 'done' ? `<span class="st-mark ok">${I.check}أُنجز</span>`
     : st === 'missed' ? `<span class="st-mark no">${I.x}لم يُنجز</span>` : '';
   return `<li class="${cls}">
-    <div class="r-top"><span class="wname">${esc(w.name)}</span>${w.cat !== 'daily' ? `<span class="tag">${CATSHORT[w.cat]}</span>` : ''}${warn}${mark}</div>
+    <div class="r-top"><span class="wname">${esc(w.name)}</span>${w.cat !== 'daily' ? `<span class="tag">${CATSHORT[w.cat]}</span>` : ''}${who === GUEST ? '<span class="tag">من خارج الجماعة</span>' : ''}${warn}${mark}</div>
     <div class="r-bot">
-      <button class="who${who ? '' : ' unset'}" data-act="pickWho" ${ids}>${who ? esc(nm(who)) : 'اختر الشيخ'}</button>
+      <button class="who${who ? '' : ' unset'}" data-act="pickWho" ${ids}>${who === GUEST ? esc(a.guest || 'شيخ من خارج الجماعة') : who ? esc(nm(who)) : 'اختر الشيخ'}</button>
       <button class="ic ok" data-act="setDone" ${ids} aria-pressed="${st === 'done' && !by}" aria-label="أنجزه">${I.check}</button>
       <button class="ic sw" data-act="pickBy" ${ids} aria-pressed="${!!by}" aria-label="أعطاه غيره">${I.swap}</button>
       <button class="ic no" data-act="setMiss" ${ids} aria-pressed="${st === 'missed'}" aria-label="لم يُنجز">${I.x}</button>
@@ -622,12 +635,14 @@ function workReport(wid){
   const daysCell = ds => ds ? ds.map(d => `<div class="dline"><b>اليوم ${dayNo(d)}</b> <span class="muted">${wday(d)} ${fmtS(d)}</span></div>`).join('') : '—';
   const logLine = a => {
     const d = `<b>اليوم ${dayNo(a.date)}</b> <span class="muted">${wday(a.date)} ${fmtS(a.date)}</span>`;
-    const t = a.status === 'done' ? (a.by ? `أعطاه <b>${esc(nm(a.by))}</b> بدلاً من ${esc(nm(a.who))}` : `أعطاه <b>${esc(nm(a.who))}</b>`)
-      : a.status === 'missed' ? `<span class="warn-t">${a.who ? `لم يُنجزه ${esc(nm(a.who))}` : 'لم يُقَم'}</span>`
-      : a.who ? `مكلَّف به ${esc(nm(a.who))} <span class="muted">(لم يُعلَّم بعد)</span>` : '<span class="muted">لم يُكلَّف به أحد</span>';
+    const t = a.status === 'done' ? (a.by ? `أعطاه <b>${esc(nm(a.by, a))}</b> بدلاً من ${esc(nm(a.who, a))}` : `أعطاه <b>${esc(nm(a.who, a))}</b>`)
+      : a.status === 'missed' ? `<span class="warn-t">${a.who ? `لم يُنجزه ${esc(nm(a.who, a))}` : 'لم يُقَم'}</span>`
+      : a.who ? `مكلَّف به ${esc(nm(a.who, a))} <span class="muted">(لم يُعلَّم بعد)</span>` : '<span class="muted">لم يُكلَّف به أحد</span>';
     return `<li>${d} — ${t}</li>`;
   };
-  const log = recs.length ? `<div class="grp" style="margin-top:16px">السجلّ يوماً بيوم</div><ul class="log">${recs.map(logLine).join('')}</ul>`
+  const outN = recs.filter(a => a.status === 'done' && (a.by || a.who) === GUEST).length;
+  const outNote = outN ? `<p class="small muted" style="margin-top:10px">أدّاه شيخٌ من خارج الجماعة ${timesWord(outN)}، ولا يُحسب ذلك لأحدٍ من الجماعة.</p>` : '';
+  const log = recs.length ? `${outNote}<div class="grp" style="margin-top:16px">السجلّ يوماً بيوم</div><ul class="log">${recs.map(logLine).join('')}</ul>`
     : '<p class="small muted" style="margin-top:12px">لم يُسجَّل لهذا العمل شيء حتى هذا اليوم.</p>';
   const body = `<div class="tablewrap"><table class="part">
     <thead><tr><th>الشيخ</th><th>عدد المرات</th><th>متى أدّاه</th><th>الحالة</th></tr></thead>
@@ -833,9 +848,11 @@ const A = {
     const list = rowsFor(ui.date).filter(r => r.a?.who && r.a.status === 'pending');
     if (!list.length) return;
     if (!confirm(`علّم الأعمال الباقية (${list.length}) منجزةً كما وُزّعت؟\nما لم يُقَم منها علّمه بعد ذلك بزر «لم يُنجز».`)) return;
+    const was = dayComplete(ui.date);
     for (const { a } of list) a.status = 'done';
     commit();
-    toast(`عُلِّمت الأعمال الباقية منجزةً (${list.length})`);
+    if (!was && dayComplete(ui.date)) celebrate(null, was);
+    else toast(`عُلِّمت الأعمال الباقية منجزةً (${list.length})`);
   },
 
   pickWho(ds){ openPicker(ds, 'who'); },
@@ -848,8 +865,10 @@ const A = {
   setDone(ds){
     const a = rowAsg(ds, true);
     if (!a.who) { commit(); return toast('اختر الشيخ أولاً'); }
-    if (a.status === 'done' && !a.by) a.status = 'pending'; else { a.status = 'done'; a.by = null; }
-    commit();
+    const was = dayComplete(ui.date);
+    if (a.status === 'done' && !a.by) { a.status = 'pending'; return commit(); }
+    a.status = 'done'; a.by = null;
+    commit(); celebrate(a.id, was);
   },
   setMiss(ds){
     const a = rowAsg(ds, true);
@@ -857,10 +876,33 @@ const A = {
     commit();
   },
   choose(ds){
-    const a = rowAsg(ds, true);
+    const a = rowAsg(ds, true), was = dayComplete(ui.date);
     if (ds.mode === 'who') { a.who = ds.sid; if (a.by === ds.sid) { a.by = null; } }
     else { a.by = ds.sid; a.status = 'done'; }
     closeSheet(); commit();
+    if (ds.mode === 'by') celebrate(null, was);
+  },
+  /* شيخ من خارج الجماعة: يُسجَّل العمل باسمه ولا يُحسب على أحد من الجماعة */
+  guestSheet(ds){
+    const a = rowAsg(ds, false), w = work(ds.w);
+    const names = [...new Set(S.asg.map(x => x.guest).filter(Boolean))];
+    const cur = a?.guest || '';
+    openSheet(ds.mode === 'who' ? `«${w.name}» لشيخ من خارج الجماعة` : `أعطاه شيخٌ من خارج الجماعة بدلاً من ${nm(a.who, a)}`,
+      `<label class="fld"><span>اسمه (اختياري)</span><input id="guest-name" value="${esc(cur)}" placeholder="مثلاً: إمام المسجد" list="guest-list" autocomplete="off"></label>
+      <datalist id="guest-list">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      ${names.length ? `<div class="chips" style="margin:-4px 0 12px">${names.map(n => `<button class="chip" data-act="guestFill" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+      <p class="small muted">يُسجَّل العمل ${ds.mode === 'who' ? 'باسمه' : 'منجزاً باسمه'}، ولا يُحسب لأحدٍ من الجماعة ولا يدخل في حصصهم؛ ويبقى هذا العمل في دور الجماعة كما هو.</p>
+      <div class="sheet-actions"><button class="btn primary" data-act="saveGuest" data-mode="${ds.mode}" data-w="${ds.w}"${a ? ` data-a="${a.id}"` : ''}>حفظ</button></div>`);
+    setTimeout(() => $('#guest-name')?.focus(), 50);
+  },
+  guestFill(ds){ const i = $('#guest-name'); if (i) i.value = ds.n; },
+  saveGuest(ds){
+    const a = rowAsg(ds, true), was = dayComplete(ui.date);
+    a.guest = $('#guest-name')?.value.trim() || '';
+    if (ds.mode === 'who') { a.who = GUEST; if (a.by === GUEST) a.by = null; }
+    else { a.by = GUEST; a.status = 'done'; }
+    closeSheet(); commit();
+    if (ds.mode === 'by') celebrate(null, was);
   },
   clearWho(ds){ const a = rowAsg(ds, false); if (a) { a.who = null; a.by = null; a.status = 'pending'; } closeSheet(); commit(); },
   removeRow(ds){ S.asg = S.asg.filter(a => a.id !== ds.a); closeSheet(); commit(); },
@@ -1035,11 +1077,17 @@ function openPicker(ds, mode){
       <span class="p-name">${esc(x.s.name)} ${badge}</span>
       <span class="p-sub${!reason && !x.turns ? ' zero' : ''}">${esc(reason || sub + loadT)}</span></button>`;
   }).join('');
+  // آخر القائمة: شيخ من خارج الجماعة (لا يُعرض للاستبدال إن كان المكلَّف نفسُه من خارجها)
+  const isOut = (mode === 'who' ? a?.who : a?.by) === GUEST;
+  const guestBtn = mode === 'by' && a?.who === GUEST ? ''
+    : `<button class="pick out${isOut ? ' cur' : ''}" data-act="guestSheet" data-mode="${mode}" data-w="${w.id}"${a ? ` data-a="${a.id}"` : ''}>
+      <span class="p-name">${I.plus} شيخ من خارج الجماعة</span>
+      <span class="p-sub">${isOut && a.guest ? esc(a.guest) + ' · ' : ''}إمامُ المسجد أو ضيف؛ يُسجَّل العمل ولا يُحسب على أحدٍ من الجماعة</span></button>`;
   const extra = [];
   if (mode === 'who' && a?.who) extra.push(`<button class="btn ghost" data-act="clearWho" data-w="${w.id}" data-a="${a.id}">إلغاء التكليف</button>`);
   if (w.cat !== 'daily' && a) extra.push(`<button class="btn ghost danger" data-act="removeRow" data-a="${a.id}">حذف هذا العمل من اليوم</button>`);
-  openSheet(mode === 'who' ? `من يُعطي «${w.name}»؟` : `من أعطى «${w.name}» بدلاً من ${nm(a.who)}؟`,
-    items + (extra.length ? `<div class="sheet-actions">${extra.join('')}</div>` : ''));
+  openSheet(mode === 'who' ? `من يُعطي «${w.name}»؟` : `من أعطى «${w.name}» بدلاً من ${nm(a.who, a)}؟`,
+    items + guestBtn + (extra.length ? `<div class="sheet-actions">${extra.join('')}</div>` : ''));
 }
 
 /* ============ ربط الأحداث ============ */
@@ -1058,6 +1106,83 @@ if (ui.tab === 'settings') LIVE.trip();
 new MutationObserver(() => { if (ui.tab === 'settings') LIVE.trip(); }).observe($('#view'), { childList: true });
 
 navigator.storage?.persist?.().catch(() => {});
+/* ============ الاحتفال بالإنجاز ============ */
+// انبثاقةٌ صغيرةٌ عند كل ✓، واحتفالٌ أكبر مرةً واحدةً حين تكتمل أعمال اليوم كلها.
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function partyLayer(){
+  let l = $('#party');
+  if (!l) { l = document.createElement('div'); l.id = 'party'; l.setAttribute('aria-hidden', 'true'); document.body.append(l); }
+  return l;
+}
+// أخضرُ التطبيق وذهبُه، مع مرجانيٍّ وفيروزيٍّ يُبهجان دون أن يخرجا عن روحه
+const partyColors = () => ['#2e9e62', '#f2c94c', '#7fd1a4', '#e98a6b', '#e7b03f', '#3fb0a5', '#f6dd8a', '#2e7a4e'];
+const rnd = (a, b) => a + Math.random() * (b - a);
+function piece(L, x, y, color, w, h, round){
+  const p = document.createElement('i');
+  p.style.cssText = `width:${w}px;height:${h}px;background:${color};border-radius:${round ? '50%' : '2px'}`;
+  L.append(p); return p;
+}
+function burst(el){
+  if (calm.matches || !el) return;
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const L = partyLayer(), cols = partyColors(), n = 16;
+  const ring = document.createElement('i'); ring.className = 'ring';
+  ring.style.cssText = `width:${r.width}px;height:${r.height}px`; L.append(ring);
+  ring.animate([{ transform: `translate(${x - r.width / 2}px,${y - r.height / 2}px) scale(.7)`, opacity: .9 },
+    { transform: `translate(${x - r.width / 2}px,${y - r.height / 2}px) scale(2.1)`, opacity: 0 }],
+    { duration: 520, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => ring.remove();
+  for (let i = 0; i < n; i++) {
+    const s = rnd(5, 8), long = i % 3 === 0, p = piece(L, x, y, cols[i % cols.length], s, long ? s * 2 : s, i % 2 === 0);
+    const ang = (i / n) * Math.PI * 2 + rnd(-.25, .25), dist = rnd(38, 74);
+    const dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist, rot = rnd(-260, 260);
+    p.animate([
+      { transform: `translate(${x}px,${y}px) translate(-50%,-50%) scale(.3)`, opacity: 1 },
+      { transform: `translate(${x + dx}px,${y + dy}px) translate(-50%,-50%) rotate(${rot * .6}deg)`, opacity: 1, offset: .55 },
+      { transform: `translate(${x + dx * 1.15}px,${y + dy * 1.15 + 34}px) translate(-50%,-50%) rotate(${rot}deg) scale(.7)`, opacity: 0 },
+    ], { duration: rnd(720, 950), easing: 'cubic-bezier(.15,.75,.35,1)' }).onfinish = () => p.remove();
+  }
+}
+function confetti(){
+  if (calm.matches) return;
+  const L = partyLayer(), cols = partyColors(), W = innerWidth, H = innerHeight;
+  for (let i = 0; i < 90; i++) {
+    const s = rnd(6, 10), p = piece(L, 0, 0, cols[i % cols.length], s, i % 3 ? s * 1.8 : s, i % 4 === 0);
+    // تنطلق من أسفل الوسط كالنافورة ثم تتساقط
+    const x0 = W / 2 + rnd(-40, 40), y0 = H * .62, x1 = x0 + rnd(-W * .55, W * .55), peak = rnd(H * .08, H * .42), drift = rnd(-60, 60);
+    p.animate([
+      { transform: `translate(${x0}px,${y0}px) rotate(0deg)`, opacity: 0 },
+      { transform: `translate(${(x0 + x1) / 2}px,${peak}px) rotate(${rnd(90, 300)}deg)`, opacity: 1, offset: .3 },
+      { transform: `translate(${x1 + drift}px,${H + 30}px) rotate(${rnd(400, 900)}deg)`, opacity: .9 },
+    ], { duration: rnd(1900, 2800), delay: rnd(0, 220), easing: 'cubic-bezier(.25,.6,.45,1)', fill: 'backwards' }).onfinish = () => p.remove();
+  }
+}
+function cheer(){
+  navigator.vibrate?.([18, 70, 28]);
+  confetti();
+  const c = document.createElement('div'); c.className = 'cheer'; c.setAttribute('role', 'status');
+  c.innerHTML = `<b>اكتملت أعمال اليوم</b><span>بارك الله فيكم، كل عملٍ عُلِّم</span>`;
+  document.body.append(c);
+  const k = calm.matches ? [{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .85 }, { opacity: 0 }]
+    : [{ opacity: 0, transform: 'translate(-50%,-40%) scale(.85)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .12 },
+       { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .85 }, { opacity: 0, transform: 'translate(-50%,-56%) scale(.97)' }];
+  c.animate(k, { duration: 2600, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => c.remove();
+}
+/* اكتمل اليوم: كل صفٍّ عُلِّم (أُنجز أو لم يُنجز) وفيه منجزٌ واحدٌ على الأقل */
+function dayComplete(d){
+  const rows = rowsFor(d);
+  return rows.length > 0 && rows.every(r => r.a?.status === 'done' || r.a?.status === 'missed') && rows.some(r => r.a.status === 'done');
+}
+/* تُستدعى بعد التعليم: ترسم الانبثاقة على الزر الجديد، وتحتفل إن اكتمل اليوم الآن */
+function celebrate(aid, wasComplete){
+  const btn = aid && document.querySelector(`[data-act=setDone][data-a="${aid}"]`);
+  if (btn) {
+    navigator.vibrate?.(12);
+    if (!calm.matches) btn.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 340, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+    burst(btn);
+  }
+  if (!wasComplete && dayComplete(ui.date)) setTimeout(cheer, btn ? 260 : 0);
+}
+
 /* ============ التثبيت على الشاشة الرئيسية ============ */
 let installEvt = null;
 function isStandalone(){ return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
