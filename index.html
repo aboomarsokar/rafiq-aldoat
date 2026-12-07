@@ -1037,13 +1037,18 @@ function applyTheme(t){
   try { t === 'auto' ? localStorage.removeItem(THEME_KEY) : localStorage.setItem(THEME_KEY, t); } catch {}
   syncThemeBtn();
 }
-/* زر الرأس: ضغطةٌ واحدة تقلب المظهر الظاهر؛ وأيقونته تدلّ على ما سيصير إليه */
+/* زر الرأس: أيقونته تدلّ على المظهر المختار (هاتف = حسب الهاتف، شمس = فاتح، قمر = داكن)،
+   وكل ضغطة تنقل إلى التالي: حسب الهاتف ← عكسُ ما عليه الهاتف ← ضدّه ← حسب الهاتف.
+   فالضغطة الأولى تغيّر المظهر دائماً، والثالثة تُرجعه تابعاً للجهاز. */
+const THEME_NAME = { auto: 'حسب الهاتف', light: 'فاتح', dark: 'داكن' };
+function themeCycle(){ return sysDark.matches ? ['auto', 'light', 'dark'] : ['auto', 'dark', 'light']; }
 function syncThemeBtn(){
   const b = document.querySelector('header .theme-btn'); if (!b) return;
-  const dark = isDark();
-  b.innerHTML = dark ? I.sun : I.moon;
-  b.setAttribute('aria-label', dark ? 'المظهر الفاتح' : 'المظهر الداكن');
-  b.title = dark ? 'المظهر الفاتح' : 'المظهر الداكن';
+  const t = themePref();
+  b.innerHTML = { auto: I.auto, light: I.sun, dark: I.moon }[t];
+  const next = themeCycle()[(themeCycle().indexOf(t) + 1) % 3];
+  b.setAttribute('aria-label', `المظهر: ${THEME_NAME[t]}. اضغط ليصير ${THEME_NAME[next]}`);
+  b.title = `المظهر: ${THEME_NAME[t]}`;
 }
 sysDark.addEventListener?.('change', () => { syncThemeBtn(); if (ui.tab === 'settings') render(); });
 
@@ -1134,9 +1139,9 @@ const A = {
   openToday(){ ui.date = clampDate(todayStr()); A.goTab({ tab: 'today' }); },
   setTheme(ds){ applyTheme(ds.theme); render(); },
   toggleTheme(){
-    // إن وافق المظهرُ الجديد مظهرَ الهاتف عاد إلى «حسب الهاتف»، فيبقى تابعاً للجهاز
-    const want = isDark() ? 'light' : 'dark';
-    applyTheme((want === 'dark') === sysDark.matches ? 'auto' : want);
+    const c = themeCycle(), t = c[(c.indexOf(themePref()) + 1) % 3];
+    applyTheme(t);
+    toast(t === 'auto' ? `المظهر حسب الهاتف (${sysDark.matches ? 'داكن' : 'فاتح'} الآن)` : `المظهر ${THEME_NAME[t]}`);
     if (ui.tab === 'settings') render();
   },
   goYesterday(){ ui.date = addDays(clampDate(todayStr()), -1); render(); scrollTo(0, 0); },
