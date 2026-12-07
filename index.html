@@ -401,6 +401,15 @@ a.btn{text-decoration:none;color:inherit}
 .pick.cur{border-color:var(--accent);background:var(--accent-soft)}
 .pick:disabled{opacity:.5}
 .pick.out{margin-top:12px;border-style:dashed}
+.pick.has-today{border-color:color-mix(in srgb,var(--sw) 45%,var(--line))}
+.p-today{font-size:12px;font-weight:600;color:var(--sw);margin-top:2px}
+/* تكرار العمل في اليوم: وسمُ المرة، وزرٌّ صغير على آخر مرّات العمل */
+.tag.nth{background:var(--sw-soft);color:var(--sw)}
+.again{display:inline-flex;align-items:center;gap:2px;flex:none;height:28px;margin:-4px 0;padding:0 9px 0 10px;border:1px dashed var(--line);border-radius:99px;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer;margin-inline-start:auto}
+.again svg.i{width:14px;height:14px;stroke-width:2.4}
+.again:active{background:var(--accent-soft);color:var(--accent)}
+.st-mark ~ .again{margin-inline-start:4px}
+.r-top{flex-wrap:wrap;row-gap:6px}
 .pick.out .p-name{display:inline-flex;align-items:center;gap:6px;color:var(--accent)}
 .pick.out .p-name svg.i{width:16px;height:16px}.p-name{font-weight:600;display:flex;gap:8px;align-items:center}
 .p-sub{font-size:13px;color:var(--muted)}
@@ -638,16 +647,22 @@ function moveDue(t){
 const eff = a => a.status === 'missed' ? null : (a.by || a.who);
 
 /* صفوف يوم: الأعمال اليومية دائماً، وغيرها بحسب ما أُضيف */
+/* أسطر اليوم: لكل عمل يومي سطرٌ ثابت، ومرّاته الإضافية تحته؛ ثم الأصول والآداب بترتيب إضافتها.
+   nth: ترتيب هذا السطر بين مرّات العمل نفسه في اليوم (1 للمرة الأولى). */
 function rowsFor(d){
-  const rows = [];
-  for (const w of S.works) if (w.cat === 'daily' && !w.off)
-    rows.push({ w, a: S.asg.find(a => a.date === d && a.workId === w.id) });
+  const rows = [], seen = {};
+  const push = (w, a) => { seen[w.id] = (seen[w.id] || 0) + 1; rows.push({ w, a, nth: seen[w.id] }); };
+  for (const w of S.works) if (w.cat === 'daily' && !w.off) {
+    const list = S.asg.filter(a => a.date === d && a.workId === w.id);
+    if (list.length) list.forEach(a => push(w, a)); else push(w, undefined);
+  }
   for (const a of S.asg) {
     if (a.date !== d) continue;
     const w = work(a.workId); if (!w) continue;
     if (w.cat === 'daily' && !w.off) continue;
-    rows.push({ w, a });
+    push(w, a);
   }
+  for (const r of rows) r.of = seen[r.w.id];
   return rows;
 }
 function rowAsg(ds, create){
@@ -665,16 +680,17 @@ function dayCap(date){
 function rank(workId, date, exceptId){
   const cap = dayCap(date);
   return S.sheikhs.map((s, i) => {
-    let turns = 0, last = '', total = 0; const loadNames = [];
+    let turns = 0, last = '', total = 0, same = false; const loadNames = [];
     for (const a of S.asg) {
       if (a.id === exceptId || eff(a) !== s.id) continue;
       total++;
-      if (a.workId === workId) { turns++; if (a.date > last) last = a.date; }
+      if (a.workId === workId) { turns++; if (a.date > last) last = a.date; if (a.date === date) same = true; }
       if (a.date === date) loadNames.push(work(a.workId)?.name || '');
     }
     const pd = presentDays(s, date) || 1;
-    return { s, i, turns, last, total, loadNames, rate: total / pd, present: presentOn(s, date), full: loadNames.length >= cap };
-  }).sort((x, y) => (y.present - x.present) || (x.full - y.full) || (x.turns - y.turns) || (x.loadNames.length - y.loadNames.length)
+    return { s, i, turns, last, total, loadNames, same, rate: total / pd, present: presentOn(s, date), full: loadNames.length >= cap };
+  // من أعطى العمل نفسه في اليوم نفسه يتأخّر عن كل من لم يُعطه اليوم، ولا يُستبعد إن لم يحضر غيره
+  }).sort((x, y) => (y.present - x.present) || (x.same - y.same) || (x.full - y.full) || (x.turns - y.turns) || (x.loadNames.length - y.loadNames.length)
     || (x.rate - y.rate) || (x.last < y.last ? -1 : x.last > y.last ? 1 : 0) || (x.i - y.i));
 }
 
@@ -758,7 +774,11 @@ function render(){
 }
 
 /* ---------- اليوم ---------- */
-function rowHTML({ w, a }){
+const ORDF = ['', 'الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة'];
+const nthWord = n => `المرة ${ORDF[n] || n}`;
+// زرّ «مرة أخرى» على السطر للآداب والأصول وحدها، لئلا تزدحم الشاشة؛ وباقي الأعمال من نافذة اختيار الشيخ
+const repeatable = w => w.cat !== 'daily' || /^آداب/.test(w.name);
+function rowHTML({ w, a, nth, of }){
   const who = a?.who, by = a?.by, st = a?.status || 'pending';
   const ids = `data-w="${w.id}"${a ? ` data-a="${a.id}"` : ''}`;
   let cls = 'row', note = '', noteCls = '';
@@ -771,7 +791,7 @@ function rowHTML({ w, a }){
     : st === 'done' ? `<span class="st-mark ok">${I.check}أُنجز</span>`
     : st === 'missed' ? `<span class="st-mark no">${I.x}لم يُنجز</span>` : '';
   return `<li class="${cls}">
-    <div class="r-top"><span class="wname">${esc(w.name)}</span>${readingOf(w) ? `<button class="rd-btn" data-act="openReading" data-w="${w.id}" aria-label="مادة ${esc(w.name)} المقروءة">${I.book}</button>` : ''}${w.cat !== 'daily' ? `<span class="tag">${CATSHORT[w.cat]}</span>` : ''}${who === GUEST ? '<span class="tag">من خارج الجماعة</span>' : ''}${warn}${mark}</div>
+    <div class="r-top"><span class="wname">${esc(w.name)}</span>${readingOf(w) ? `<button class="rd-btn" data-act="openReading" data-w="${w.id}" aria-label="مادة ${esc(w.name)} المقروءة">${I.book}</button>` : ''}${w.cat !== 'daily' ? `<span class="tag">${CATSHORT[w.cat]}</span>` : ''}${nth > 1 ? `<span class="tag nth">${nthWord(nth)}</span>` : ''}${who === GUEST ? '<span class="tag">من خارج الجماعة</span>' : ''}${warn}${mark}${who && nth === of && repeatable(w) ? `<button class="again" data-act="again" data-w="${w.id}" aria-label="إعطاء «${esc(w.name)}» مرة أخرى اليوم">${I.plus}مرة أخرى</button>` : ''}</div>
     <div class="r-bot">
       <button class="who${who ? '' : ' unset'}" data-act="pickWho" ${ids}>${who === GUEST ? esc(a.guest || 'شيخ من خارج الجماعة') : who ? esc(nm(who)) : 'اختر الشيخ'}</button>
       <button class="ic ok" data-act="setDone" ${ids} aria-pressed="${st === 'done' && !by}" aria-label="أنجزه">${I.check}</button>
@@ -1283,7 +1303,8 @@ const GUIDE = [
     <li>${I.swap} <b>أعطاه غيره:</b> إن أعطى العمل شيخٌ آخر بدلاً ممن وُزّع عليه؛ فيُحسب لمن أعطاه.</li>
     <li>${I.x} <b>لم يُنجز:</b> إن لم يُؤدَّ العمل؛ فلا يُحسب لأحد.</li>
     <li><b>شيخ من خارج الجماعة</b> (إمام المسجد أو زائر): عند اختيار الشيخ اختر «شيخ من خارج الجماعة» واكتب اسمه. يُعدّ العمل منجزاً ولا يُحسب لأحدٍ من الجماعة.</li>
-    <li><b>عمل من الأصول أو الآداب:</b> زر «إضافة عمل» في شاشة اليوم.</li></ul>`],
+    <li><b>عمل من الأصول أو الآداب:</b> زر «إضافة عمل» في شاشة اليوم.</li>
+    <li><b>عملٌ يُعطى أكثر من مرة في اليوم</b> (كآداب الجولة قبل جولتين): بعد اختيار الشيخ الأول اضغط «${I.plus}مرة أخرى» على سطر الأدب، أو اضغط اسم الشيخ ثم «إعطاؤه مرة أخرى اليوم» لأي عمل، فيُضاف سطرٌ باسم «المرة الثانية» ويُقترح له شيخٌ آخر. ولحذف مرةٍ زائدة: اضغط اسم شيخها ثم «حذف هذه المرة من اليوم».</li></ul>`],
   ['المواد المقروءة', `<ul>
     <li>بجانب بعض الأعمال في شاشة اليوم أيقونة ${I.book}: اضغطها لتقرأ مادة العمل: ما هو، وآدابه، ومن أدلّته.</li>
     <li>زرّ <b>«أرسلها على واتساب»</b> يرسلها لمن سيتولّى العمل ليقرأها قبل موعده.</li>
@@ -1958,6 +1979,7 @@ const A = {
     if (ds.mode === 'by') celebrate(null, was);
   },
   clearWho(ds){ const a = rowAsg(ds, false); if (a) { a.who = null; a.by = null; a.status = 'pending'; } closeSheet(); commit(); },
+  again(ds){ A.addRow(ds); },
   removeRow(ds){ S.asg = S.asg.filter(a => a.id !== ds.a); closeSheet(); commit(); },
   fillAll(){
     let c = 0, none = false;
@@ -1971,13 +1993,17 @@ const A = {
     toast(none ? 'لا أحد حاضر في هذا اليوم' : c ? `وُزِّع ${c === 1 ? 'عمل واحد' : c === 2 ? 'عملان' : c + ' أعمال'} على الأقل تولّياً` : 'كل الأعمال موزّعة');
   },
   addWork(){
-    const counts = {};
-    for (const a of S.asg) if (a.status === 'done') counts[a.workId] = (counts[a.workId] || 0) + 1;
+    const counts = {}, today = {};
+    for (const a of S.asg) {
+      if (a.status === 'done') counts[a.workId] = (counts[a.workId] || 0) + 1;
+      if (a.date === ui.date) today[a.workId] = (today[a.workId] || 0) + 1;
+    }
     const body = CATS.filter(([c]) => c !== 'daily').map(([c, label]) => {
       const ws = S.works.filter(w => w.cat === c && !w.off); if (!ws.length) return '';
       return `<div class="grp">${label}</div>` + ws.map(w => {
-        const n = counts[w.id] || 0;
-        return `<button class="pick" data-act="addRow" data-w="${w.id}"><span class="p-name">${esc(w.name)}</span><span class="p-sub${n ? '' : ' zero'}">${n ? `أُعطي ${timesWord(n)}` : 'لم يُعطَ بعد'}</span></button>`;
+        const n = counts[w.id] || 0, t = today[w.id] || 0;
+        const tT = t ? `<span class="p-today">أُضيف إلى هذا اليوم ${timesWord(t)}</span>` : '';
+        return `<button class="pick${t ? ' has-today' : ''}" data-act="addRow" data-w="${w.id}"><span class="p-name">${esc(w.name)}</span><span class="p-sub${n ? '' : ' zero'}">${n ? `أُعطي ${timesWord(n)}` : 'لم يُعطَ بعد'}</span>${tT}</button>`;
       }).join('');
     }).join('');
     openSheet(`إضافة عمل إلى اليوم ${dayNo(ui.date)}`, body + `<div class="sheet-actions"><button class="btn ghost" data-act="newWork">${I.plus} عمل غير موجود في القائمة</button></div>`);
@@ -2164,10 +2190,13 @@ function openPicker(ds, mode){
     : `<button class="pick out${isOut ? ' cur' : ''}" data-act="guestSheet" data-mode="${mode}" data-w="${w.id}"${a ? ` data-a="${a.id}"` : ''}>
       <span class="p-name">${I.plus} شيخ من خارج الجماعة</span>
       <span class="p-sub">${isOut && a.guest ? esc(a.guest) + ' · ' : ''}إمامُ المسجد أو ضيف؛ يُسجَّل العمل ولا يُحسب على أحدٍ من الجماعة</span></button>`;
+  const nth = a ? rowsFor(d).find(r => r.a?.id === a.id)?.nth || 1 : 1;
+  const nthT = nth > 1 ? ` (${nthWord(nth)})` : '';
   const extra = [];
-  if (mode === 'who' && a?.who) extra.push(`<button class="btn ghost" data-act="clearWho" data-w="${w.id}" data-a="${a.id}">إلغاء التكليف</button>`);
-  if (w.cat !== 'daily' && a) extra.push(`<button class="btn ghost danger" data-act="removeRow" data-a="${a.id}">حذف هذا العمل من اليوم</button>`);
-  openSheet(mode === 'who' ? `من يُعطي «${w.name}»؟` : `من أعطى «${w.name}» بدلاً من ${nm(a.who, a)}؟`,
+  if (mode === 'who' && a?.who) extra.push(`<button class="btn ghost" data-act="again" data-w="${w.id}">${I.plus} إعطاؤه مرة أخرى اليوم</button>`,
+    `<button class="btn ghost" data-act="clearWho" data-w="${w.id}" data-a="${a.id}">إلغاء التكليف</button>`);
+  if (a && (w.cat !== 'daily' || nth > 1)) extra.push(`<button class="btn ghost danger" data-act="removeRow" data-a="${a.id}">حذف ${nth > 1 ? 'هذه المرة' : 'هذا العمل'} من اليوم</button>`);
+  openSheet(mode === 'who' ? `من يُعطي «${w.name}»${nthT}؟` : `من أعطى «${w.name}»${nthT} بدلاً من ${nm(a.who, a)}؟`,
     items + guestBtn + (extra.length ? `<div class="sheet-actions">${extra.join('')}</div>` : ''));
 }
 
