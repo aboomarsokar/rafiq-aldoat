@@ -154,6 +154,9 @@ thead th{font-size:12.5px;font-weight:600;vertical-align:bottom;color:var(--mute
 .barw span{font-size:13px;min-width:38px;text-align:start}
 .hint{font-size:13px;color:var(--muted);margin:8px 2px 0}
 
+.dline{font-size:13.5px;line-height:1.5;padding:2px 0}
+.dline b{font-weight:600;white-space:nowrap}
+.dline span{white-space:nowrap}
 .log{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .log li{background:var(--bg);border-radius:10px;padding:7px 12px;font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
@@ -541,7 +544,8 @@ function workReport(wid){
   const turn = list.find(x => x.eligible && presentOn(x.s, nextDay));
   const recs = S.asg.filter(a => a.workId === wid && a.date <= U && a.date >= S.trip.start).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   const daysOf = {};
-  for (const a of recs) if (a.status === 'done') { const p = a.by || a.who; (daysOf[p] ||= []).push(dayNo(a.date)); }
+  for (const a of recs) if (a.status === 'done') { const p = a.by || a.who; (daysOf[p] ||= []).push(a.date); }
+  const daysCell = ds => ds ? ds.map(d => `<div class="dline"><b>اليوم ${dayNo(d)}</b> <span class="muted">${wday(d)} ${fmtS(d)}</span></div>`).join('') : '—';
   const logLine = a => {
     const d = `<b>اليوم ${dayNo(a.date)}</b> <span class="muted">${wday(a.date)} ${fmtS(a.date)}</span>`;
     const t = a.status === 'done' ? (a.by ? `أعطاه <b>${esc(nm(a.by))}</b> بدلاً من ${esc(nm(a.who))}` : `أعطاه <b>${esc(nm(a.who))}</b>`)
@@ -552,8 +556,8 @@ function workReport(wid){
   const log = recs.length ? `<div class="grp" style="margin-top:16px">السجلّ يوماً بيوم</div><ul class="log">${recs.map(logLine).join('')}</ul>`
     : '<p class="small muted" style="margin-top:12px">لم يُسجَّل لهذا العمل شيء حتى هذا اليوم.</p>';
   const body = `<div class="tablewrap"><table class="part">
-    <thead><tr><th>الشيخ</th><th>عدد المرات</th><th>في الأيام</th><th>الحالة</th></tr></thead>
-    <tbody>${list.map(x => `<tr><td><b>${esc(x.s.name)}</b></td><td>${x.n}</td><td>${daysOf[x.s.id] ? daysOf[x.s.id].join('، ') : '—'}</td>
+    <thead><tr><th>الشيخ</th><th>عدد المرات</th><th>متى أدّاه</th><th>الحالة</th></tr></thead>
+    <tbody>${list.map(x => `<tr><td><b>${esc(x.s.name)}</b></td><td>${x.n}</td><td>${daysCell(daysOf[x.s.id])}</td>
       <td>${!x.eligible ? '<span class="muted">لم يحضر بعد</span>' : x === turn ? '<span class="chip ok">الدور عليه</span>' : x.n ? '<span class="muted">تولّاه</span>' : '<span class="chip warn">لم يتولّه</span>'}</td></tr>`).join('')}</tbody>
   </table></div>`;
   openSheet(`كشف «${w.name}» حتى اليوم ${ui.repDay}`, body + log);

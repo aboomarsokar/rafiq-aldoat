@@ -1,10 +1,13 @@
 // رفيق الدعاة — عامل الخدمة: يحفظ ملفات البرنامج ليعمل دون إنترنت.
 // غيّر رقم الإصدار عند كل تعديل على الملفات ليُحدَّث البرنامج على الهواتف.
-const CACHE = 'rafiq-aldoat-v2';
+const CACHE = 'rafiq-aldoat-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
+// cache:'reload' يتخطّى ذاكرة المتصفح فيُخزَّن الإصدار الجديد فعلاً لا نسخةٌ قديمة منه.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -13,7 +16,7 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
-// الصفحة: الشبكة أولاً بمهلة قصيرة ثم المخزَّن، فتصل التحديثات ولا يتعطّل دون إنترنت.
+// الصفحة: الشبكة أولاً (مع التحقق من الخادم لا من ذاكرة المتصفح) بمهلة قصيرة، ثم المخزَّن دون إنترنت.
 // الباقي: المخزَّن أولاً.
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -23,7 +26,7 @@ self.addEventListener('fetch', e => {
       const cache = await caches.open(CACHE);
       try {
         const res = await Promise.race([
-          fetch(req),
+          fetch(req.url, { cache: 'no-cache' }),
           new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3500)),
         ]);
         if (res.ok) cache.put('./index.html', res.clone());
