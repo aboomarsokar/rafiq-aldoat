@@ -405,6 +405,13 @@ a.btn{text-decoration:none;color:inherit}
 .install-cta svg.i{width:21px;height:21px;animation:cta-bob 1.8s ease-in-out infinite}
 @keyframes cta-shine{0%{transform:translateX(130%)}45%,100%{transform:translateX(-130%)}}
 @keyframes cta-bob{0%,100%{transform:translateY(-2px)}50%{transform:translateY(2px)}}
+/* زر «تثبيت» أعلى الشاشة ينبض حتى يُثبَّت التطبيق (ويختفي الزر بعد التثبيت فيتوقف النبض) */
+header .install{animation:inst-pulse 1.8s ease-out infinite}
+@keyframes inst-pulse{
+  0%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}
+  25%{transform:scale(1.06)}
+  50%{transform:scale(1)}
+  100%{transform:scale(1);box-shadow:0 0 0 12px color-mix(in srgb,var(--accent) 0%,transparent)}}
 
 .print-title{display:none}
 /* الطباعة: ورقةٌ طوليّة (تُقرأ على الهاتف دون تدوير)، والجداول بعرض الورقة تماماً
@@ -2116,8 +2123,7 @@ function installSheet(){
     <p class="small muted">بعدها يظهر «رفيق الدعاة» بين تطبيقات الهاتف، ويُفتح دون إنترنت. البيانات نفسها تبقى؛ لا يضيع شيء.</p>
     <div class="sheet-actions"><button class="btn primary" data-act="closeSheet">حسناً</button></div>`);
 }
-/* شاشة الدعوة إلى التثبيت: تنبثق عند فتح التطبيق في المتصفح، مرةً في اليوم على الأكثر حتى يُثبَّت */
-const ASK_KEY = 'rafiq-aldoat-install-asked';
+/* شاشة الدعوة إلى التثبيت: تنبثق فور فتح التطبيق في المتصفح، في كل مرة حتى يُثبَّت */
 function installIntro(){
   openSheet('ثبّت التطبيق على جهازك', `<div class="inst">
     <img class="inst-icon" src="icon-192.png" alt="" width="76" height="76">
@@ -2139,12 +2145,8 @@ matchMedia('(display-mode: standalone)').addEventListener?.('change', () => { sy
 syncInstall();
 syncThemeBtn();
 if (!isStandalone() && location.protocol !== 'file:') {
-  let last = 0; try { last = +localStorage.getItem(ASK_KEY) || 0; } catch {}
-  if (Date.now() - last > 20 * 3600e3) setTimeout(() => {
-    if (sheetOpen || isStandalone()) return;
-    try { localStorage.setItem(ASK_KEY, String(Date.now())); } catch {}
-    installIntro();
-  }, 900);
+  try { localStorage.removeItem('rafiq-aldoat-install-asked'); } catch {}  // مفتاحٌ قديم كان يحدّها بمرةٍ في اليوم
+  setTimeout(() => { if (!sheetOpen && !isStandalone()) installIntro(); }, 250);
 }
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:')

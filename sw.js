@@ -1,6 +1,6 @@
 // رفيق الدعاة — عامل الخدمة: يحفظ ملفات البرنامج ليعمل دون إنترنت.
 // غيّر رقم الإصدار عند كل تعديل على الملفات ليُحدَّث البرنامج على الهواتف.
-const CACHE = 'rafiq-aldoat-v16';
+const CACHE = 'rafiq-aldoat-v17';
 const FONTS = [400, 500, 600, 700].flatMap(w => [`./fonts/plex-arabic-${w}-arabic.woff2`, `./fonts/plex-arabic-${w}-latin.woff2`]);
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
   './fonts/komission-black.otf', ...FONTS];
