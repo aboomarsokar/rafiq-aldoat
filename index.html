@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2e6a4d">
+<meta name="description" content="برنامج رفيق الدعاة لتنظيم أعمال الخارجين في سبيل الله">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="رفيق الدعاة">
+<title>رفيق الدعاة</title>
+<style>
+:root{
+  --bg:#f5f3ec;--card:#fff;--ink:#1d2621;--muted:#5b665f;--line:#e3dfd3;
+  --accent:#2e6a4d;--accent-ink:#fff;--accent-soft:#e2eee6;
+  --ok:#2e7a4e;--no:#b0412e;--sw:#9a650f;--on:#fff;
+  --zero:#fbecc6;--zero-ink:#7a5408;
+  --shadow:0 1px 2px rgba(20,30,25,.05),0 4px 14px rgba(20,30,25,.04);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#121613;--card:#1b211d;--ink:#e6ebe7;--muted:#97a29b;--line:#2b332e;
+    --accent:#73c296;--accent-ink:#0f1a14;--accent-soft:#1f3328;
+    --ok:#73c296;--no:#ee8a76;--sw:#e2b35f;--on:#111712;
+    --zero:#3a2f12;--zero-ink:#f0cf86;--shadow:none;color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+body.locked{overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
+.top-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.logo{width:36px;height:36px;border-radius:11px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+.logo svg{width:22px;height:22px}
+.top h1{font-size:18px;margin:0;line-height:1.25}
+.top p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.3}
+
+main{max-width:720px;margin:0 auto;padding:14px 16px 24px}
+
+.tabs{position:fixed;bottom:0;inset-inline:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs-in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tabs button{background:none;border:0;padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted);min-height:58px}
+.tabs button[aria-current=page]{color:var(--accent);font-weight:650}
+.tabs svg.i{width:24px;height:24px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:none}
+.btn.danger{color:var(--no);border-color:color-mix(in srgb,var(--no) 35%,var(--line))}
+.btn.block{width:100%}
+.btn svg.i{width:18px;height:18px}
+.ic{width:44px;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--muted);flex:none;padding:0}
+.ic.sm{width:38px;height:38px}
+.ic:disabled{opacity:.3}
+
+.muted{color:var(--muted)}
+.small{font-size:13px}
+h2{font-size:19px;margin:0}
+h2 small,h3 small{font-weight:500;color:var(--muted);font-size:14px}
+.sec{font-size:15px;margin:20px 0 8px;color:var(--muted)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+
+.daybar{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:16px;padding:8px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.daybar .ic{background:var(--accent-soft);color:var(--accent);border:0}
+.dayinfo{flex:1;text-align:center;background:none;border:0;padding:2px;line-height:1.35}
+.dayinfo b{display:block;font-size:18px}
+.dayinfo span{font-size:13.5px;color:var(--muted)}
+.dayinfo em{font-style:normal;font-size:12px;color:var(--accent);display:block}
+
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:12px 2px;font-size:14px;color:var(--muted)}
+.meta b{color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:2px 10px;border-radius:99px;background:var(--line);color:var(--ink);white-space:nowrap}
+.chip.ok{background:var(--accent-soft);color:var(--accent)}
+.chip.warn{background:var(--zero);color:var(--zero-ink)}
+.tools{display:flex;gap:8px;margin:0 0 12px}
+.tools .btn{flex:1}
+
+.banner{display:flex;align-items:center;gap:10px;background:var(--zero);color:var(--zero-ink);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.banner span{flex:1}
+.banner .btn{min-height:36px;padding:0 12px;background:transparent;border-color:currentColor;color:inherit}
+
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.row{background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow)}
+.row.is-set{border-inline-start-color:var(--accent)}
+.row.is-done{border-inline-start-color:var(--ok)}
+.row.is-miss{border-inline-start-color:var(--no)}
+.r-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.wname{font-weight:650}
+.tag{font-size:11.5px;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:500}
+.r-bot{display:flex;gap:6px;align-items:center}
+.who{flex:1;min-width:0;text-align:start;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who.unset{color:var(--accent);border-style:dashed;border-color:var(--accent);font-weight:500;background:transparent}
+.ic.ok[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--on)}
+.ic.no[aria-pressed=true]{background:var(--no);border-color:var(--no);color:var(--on)}
+.ic.sw[aria-pressed=true]{background:var(--sw);border-color:var(--sw);color:var(--on)}
+.note{margin-top:6px;font-size:13px;color:var(--muted)}
+.note.sw{color:var(--sw)}
+.note.no{color:var(--no)}
+.warn-t{color:var(--no);font-size:12px;font-weight:600}
+
+.empty{text-align:center;background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:28px 18px}
+.empty h2{margin-bottom:6px}
+.empty p{margin:0 0 16px;color:var(--muted)}
+
+.cards{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.s-card{display:flex;align-items:center;gap:10px;padding:10px 12px;width:100%;text-align:start}
+.s-card .grow{flex:1;min-width:0}
+.s-card b{display:block}
+.w-card{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 4px}
+.w-card.off{opacity:.6}
+.w-name{flex:1;background:none;border:0;text-align:start;padding:8px;min-height:44px;font-weight:600;display:flex;align-items:center;gap:8px;border-radius:10px}
+.w-name .pen{color:var(--accent);width:18px;height:18px}
+.w-name:active{background:var(--accent-soft)}
+
+.seg{display:flex;gap:4px;background:var(--line);border-radius:12px;padding:3px;margin:0 0 12px;overflow-x:auto}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:7px 10px;font-size:14px;white-space:nowrap;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:650;box-shadow:var(--shadow)}
+
+.rep-head{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.rep-head select{flex:1}
+select,input:not([type=radio]):not([type=checkbox]),textarea{width:100%;min-height:44px;border-radius:11px;border:1px solid var(--line);background:var(--card);padding:8px 12px}
+textarea{min-height:140px;resize:vertical;line-height:1.7}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);-webkit-overflow-scrolling:touch}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line);font-size:14px}
+tr:last-child>*{border-bottom:0}
+thead th{font-size:12.5px;font-weight:600;vertical-align:bottom;color:var(--muted);line-height:1.35}
+.matrix thead th{min-width:64px;max-width:90px}
+.sticky{position:sticky;right:0;background:var(--card);text-align:start;min-width:100px;z-index:1;border-inline-end:1px solid var(--line)}
+.matrix td.zero{background:var(--zero);color:var(--zero-ink);font-weight:650}
+.matrix td.na{color:var(--muted)}
+.tot{font-weight:700}
+.linkish{all:unset;cursor:pointer;color:var(--accent);text-decoration:underline dotted;text-underline-offset:3px}
+.name-btn{all:unset;cursor:pointer;font-weight:650}
+.part td:first-child,.part th:first-child{text-align:start}
+.barw{display:flex;align-items:center;gap:6px;min-width:96px}
+.barw i{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden;display:block}
+.barw i b{display:block;height:100%;background:var(--accent);border-radius:99px}
+.barw.low i b{background:var(--sw)}
+.barw span{font-size:13px;min-width:38px;text-align:start}
+.hint{font-size:13px;color:var(--muted);margin:8px 2px 0}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--bg);border-radius:12px;padding:8px 10px}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+
+.fld{display:block;margin:0 0 12px;border:0;padding:0}
+.fld>span,.fld>legend{display:block;font-size:13.5px;color:var(--muted);margin-bottom:4px;padding:0}
+fieldset.fld{border-top:1px solid var(--line);padding-top:12px;min-width:0}
+fieldset.fld>legend{float:right;width:100%;margin-bottom:4px}
+fieldset.fld>legend+*{clear:both}
+.radio{display:flex;align-items:center;gap:8px;min-height:40px}
+.radio input{width:20px;height:20px;accent-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1.3fr .7fr 1.3fr;gap:8px}
+.grid2 .fld,.grid3 .fld{margin:0}
+.grid2 p{grid-column:1/-1;margin:0}
+.exc{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.exc li{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:4px 4px 4px 4px;padding-inline-start:12px}
+.exc li span{flex:1;font-size:14px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.quick button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 12px;font-size:13.5px;min-height:34px}
+.quick button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:650}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.panel h2{margin:0 0 10px;font-size:16px}
+.panel p{margin:0 0 10px}
+.row-btns{display:flex;gap:8px;flex-wrap:wrap}
+.row-btns .btn{flex:1}
+
+#sheet{position:fixed;inset:0;z-index:20}
+#sheet[hidden]{display:none}
+.sheet-bg{position:absolute;inset:0;background:rgba(10,15,12,.45);animation:fade .18s ease-out}
+.sheet-card{position:absolute;left:0;right:0;bottom:0;max-height:90vh;max-height:90dvh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:0 16px calc(16px + env(safe-area-inset-bottom));animation:up .24s cubic-bezier(.2,.8,.2,1);max-width:720px;margin:0 auto;overscroll-behavior:contain}
+@media (min-width:760px){.sheet-card{bottom:auto;top:6vh;border-radius:20px}}
+.sheet-head{position:sticky;top:0;z-index:2;background:var(--card);display:flex;align-items:center;gap:8px;padding:12px 0 10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.sheet-head h2{flex:1;margin:0;font-size:17px;line-height:1.4}
+.sheet-actions{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.pick{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:start;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:6px;min-height:54px}
+.pick.cur{border-color:var(--accent);background:var(--accent-soft)}
+.pick:disabled{opacity:.5}
+.p-name{font-weight:650;display:flex;gap:8px;align-items:center}
+.p-sub{font-size:13px;color:var(--muted)}
+.p-sub.zero{color:var(--zero-ink);font-weight:600}
+.badge{font-size:11.5px;background:var(--accent);color:var(--accent-ink);padding:0 8px;border-radius:99px;font-weight:650}
+.grp{font-size:13.5px;color:var(--muted);margin:14px 2px 6px;font-weight:600}
+.grp:first-child{margin-top:0}
+
+#toast{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px);text-align:center}
+#toast.show{opacity:1}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.print-title{display:none}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+  .top,.tabs,.noprint,#sheet,#toast{display:none!important}
+  :root{--bg:#fff;--card:#fff;--ink:#111;--muted:#444;--line:#bbb;--accent:#2e6a4d;--accent-soft:#e2eee6;--zero:#eee;--zero-ink:#111;--shadow:none;color-scheme:light}
+  body{padding:0;font-size:12px}
+  main{max-width:none;padding:0}
+  .print-title{display:block;margin:0 0 8px}
+  .tablewrap{overflow:visible;border:0}
+  .sticky{position:static}
+  th,td{padding:4px;font-size:11px}
+  .matrix td.zero{background:#eee!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sec{color:#000}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="logo" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19l8-8"/></svg></div>
+    <div>
+      <h1>رفيق الدعاة</h1>
+      <p>لتنظيم أعمال الخارجين في سبيل الله</p>
+    </div>
+  </div>
+</header>
+
+<main id="view"></main>
+
+<nav class="tabs" aria-label="الأقسام"><div class="tabs-in">
+  <button data-act="goTab" data-tab="today"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>اليوم</button>
+  <button data-act="goTab" data-tab="report"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg>الكشف</button>
+  <button data-act="goTab" data-tab="sheikhs"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.3.1 4 1.7 4.5 4.3"/></svg>المشايخ</button>
+  <button data-act="goTab" data-tab="works"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg>الأعمال</button>
+  <button data-act="goTab" data-tab="settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg>الإعدادات</button>
+</div></nav>
+
+<div id="sheet" hidden>
+  <div class="sheet-bg" data-act="closeSheet"></div>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-head"><h2 id="sheet-title"></h2><button class="ic sm" data-act="closeSheet" aria-label="إغلاق"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="import-file" accept="application/json,.json" hidden data-change="importFile">
+
+<script>
+'use strict';
+/* ============ ثوابت ============ */
+const KEY = 'rafiq-aldoat-v1';
+const CATS = [['daily','الأعمال اليومية'],['usul','الأصول'],['adab','الآداب'],['other','أعمال أخرى']];
+const CATNAME = Object.fromEntries(CATS);
+const CATSHORT = {daily:'اليومية',usul:'الأصول',adab:'الآداب',other:'أخرى'};
+const DEFAULT_WORKS = [
+  ['آداب المشورة','daily'],['حلقة التعليم','daily'],['كلام الظهر','daily'],['كلام العصر','daily'],
+  ['آداب الجولة','daily'],['البيان','daily'],['حياة الصحابة','daily'],['بيان الفجر','daily'],
+  ['هدايات الخروج','usul'],['هدايات الرجوع','usul'],
+  ['آداب حلقة التعليم','adab'],['آداب الزيارات','adab'],['آداب البيان','adab'],['الخدمة','adab'],
+  ['أسباب المحبة','adab'],['المساجد','adab'],['الوضوء','adab'],['الغسل','adab'],['الصلاة وسنن الجمعة','adab'],
+  ['تلاوة القرآن','adab'],['قيام الليل','adab'],['الدعاء','adab'],['الطعام','adab'],['النوم','adab'],
+  ['اللباس','adab'],['السلام والاستئذان','adab'],['المجلس والجليس','adab'],['السفر','adab'],
+  ['قضاء الحاجة','adab'],['غسل الميت','adab'],['سنن الفطرة','adab'],
+];
+const WD = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const ic = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I = {
+  check: ic('<path d="M5 12.5l4.2 4.2L19 7"/>'),
+  x: ic('<path d="M6 6l12 12M18 6L6 18"/>'),
+  swap: ic('<path d="M7 8h12l-3.5-3.5M17 16H5l3.5 3.5"/>'),
+  next: ic('<path d="M15 6l-6 6 6 6"/>'),
+  prev: ic('<path d="M9 6l6 6-6 6"/>'),
+  plus: ic('<path d="M12 5v14M5 12h14"/>'),
+  magic: ic('<path d="M5 19L15 9M14 4v3M19 9h-3M17.5 5.5l-2 2M9 4.5v1.5M19.5 15H18"/>'),
+  print: ic('<path d="M7 9V4h10v5M7 17H5.5A1.5 1.5 0 014 15.5V11a2 2 0 012-2h12a2 2 0 012 2v4.5a1.5 1.5 0 01-1.5 1.5H17M7 14h10v6H7z"/>'),
+  up: ic('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+  down: ic('<path d="M12 5v14M6 13l6 6 6-6"/>'),
+  share: ic('<path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 002 2h10a2 2 0 002-2v-5"/>'),
+  load: ic('<path d="M12 4v11M8 11l4 4 4-4M5 17v1a2 2 0 002 2h10a2 2 0 002-2v-1"/>'),
+  edit: '<svg class="i pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
+};
+
+/* ============ أدوات ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+const toT = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+const fromT = t => new Date(t).toISOString().slice(0, 10);
+const addDays = (s, n) => fromT(toT(s) + n * 864e5);
+const diffDays = (a, b) => Math.round((toT(b) - toT(a)) / 864e5);
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const fmt = s => { const d = new Date(toT(s)); return `${d.getUTCDate()}/${d.getUTCMonth()+1}/${d.getUTCFullYear()}`; };
+const fmtS = s => { const d = new Date(toT(s)); return `${d.getUTCDate()}/${d.getUTCMonth()+1}`; };
+const wday = s => WD[new Date(toT(s)).getUTCDay()];
+const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+const r1 = x => Math.round(x * 10) / 10;
+function daysWord(n){ return n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يوماً`; }
+function timesWord(n){ return n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتين' : n <= 10 ? `${n} مرات` : `${n} مرة`; }
+
+/* ============ الحالة ============ */
+function seed(){
+  return { v:1, trip:{ name:'', start: todayStr(), days: 40 }, sheikhs: [],
+    works: DEFAULT_WORKS.map(([name, cat]) => ({ id: uid(), name, cat })), asg: [], lastBackup: null };
+}
+let storageOK = true;
+function load(){ try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch(e){ storageOK = false; return null; } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ storageOK = false; toast('تعذّر الحفظ على الجهاز'); } }
+let S = load() || seed();
+
+const tripEnd = () => addDays(S.trip.start, S.trip.days - 1);
+const dayNo = d => diffDays(S.trip.start, d) + 1;
+const dateOf = n => addDays(S.trip.start, n - 1);
+const clampDate = d => d < S.trip.start ? S.trip.start : d > tripEnd() ? tripEnd() : d;
+const work = id => S.works.find(w => w.id === id);
+const sheikh = id => S.sheikhs.find(s => s.id === id);
+const nm = id => sheikh(id)?.name ?? '—';
+const sFrom = s => s.from || S.trip.start;
+const sTo = s => s.to || tripEnd();
+const excusedOn = (s, d) => (s.excuses || []).some(e => d >= e.from && d <= e.to);
+const presentOn = (s, d) => d >= sFrom(s) && d <= sTo(s) && !excusedOn(s, d);
+function absenceReason(s, d){
+  if (d < sFrom(s)) return `يلتحق اليوم ${dayNo(sFrom(s))}`;
+  if (d > sTo(s)) return 'انتهت مدة خروجه';
+  const e = (s.excuses || []).find(e => d >= e.from && d <= e.to);
+  if (e) return 'معذور' + (e.note ? ` (${e.note})` : '');
+  return '';
+}
+function presentDays(s, U){
+  let n = 0; const end = U < tripEnd() ? U : tripEnd();
+  for (let d = S.trip.start; d <= end; d = addDays(d, 1)) if (presentOn(s, d)) n++;
+  return n;
+}
+/* من تولّى العمل فعلاً (لا يُحسب ما لم يُنجز) */
+const eff = a => a.status === 'missed' ? null : (a.by || a.who);
+
+/* صفوف يوم: الأعمال اليومية دائماً، وغيرها بحسب ما أُضيف */
+function rowsFor(d){
+  const rows = [];
+  for (const w of S.works) if (w.cat === 'daily' && !w.off)
+    rows.push({ w, a: S.asg.find(a => a.date === d && a.workId === w.id) });
+  for (const a of S.asg) {
+    if (a.date !== d) continue;
+    const w = work(a.workId); if (!w) continue;
+    if (w.cat === 'daily' && !w.off) continue;
+    rows.push({ w, a });
+  }
+  return rows;
+}
+function rowAsg(ds, create){
+  let a = ds.a ? S.asg.find(x => x.id === ds.a) : S.asg.find(x => x.date === ui.date && x.workId === ds.w);
+  if (!a && create) { a = { id: uid(), date: ui.date, workId: ds.w, who: null, by: null, status: 'pending' }; S.asg.push(a); }
+  return a;
+}
+
+/* ترتيب المرشحين لعمل في يوم: من لم يبلغ نصيبه من أعمال اليوم، ثم الأقل تولّياً لهذا العمل،
+   ثم الأخف حِملاً اليوم، ثم الأقل نصيباً عموماً، ثم الأبعد عهداً بالعمل */
+function dayCap(date){
+  const p = S.sheikhs.filter(s => presentOn(s, date)).length;
+  return p ? Math.ceil(rowsFor(date).length / p) : 1;
+}
+function rank(workId, date, exceptId){
+  const cap = dayCap(date);
+  return S.sheikhs.map((s, i) => {
+    let turns = 0, last = '', total = 0; const loadNames = [];
+    for (const a of S.asg) {
+      if (a.id === exceptId || eff(a) !== s.id) continue;
+      total++;
+      if (a.workId === workId) { turns++; if (a.date > last) last = a.date; }
+      if (a.date === date) loadNames.push(work(a.workId)?.name || '');
+    }
+    const pd = presentDays(s, date) || 1;
+    return { s, i, turns, last, total, loadNames, rate: total / pd, present: presentOn(s, date), full: loadNames.length >= cap };
+  }).sort((x, y) => (y.present - x.present) || (x.full - y.full) || (x.turns - y.turns) || (x.loadNames.length - y.loadNames.length)
+    || (x.rate - y.rate) || (x.last < y.last ? -1 : x.last > y.last ? 1 : 0) || (x.i - y.i));
+}
+
+/* إحصاء حتى تاريخ U */
+function stats(U){
+  const cnt = {}, last = {}, done = {}, missed = {}, replaced = {}, share = {}, pdays = {}, perDay = {};
+  for (const s of S.sheikhs) { cnt[s.id] = {}; last[s.id] = {}; done[s.id] = missed[s.id] = replaced[s.id] = share[s.id] = pdays[s.id] = 0; }
+  for (const a of S.asg) {
+    if (a.date > U || a.date < S.trip.start) continue;
+    if (a.status === 'done') {
+      const p = a.by || a.who; if (!cnt[p]) continue;
+      cnt[p][a.workId] = (cnt[p][a.workId] || 0) + 1;
+      if (!last[p][a.workId] || a.date > last[p][a.workId]) last[p][a.workId] = a.date;
+      done[p]++; perDay[a.date] = (perDay[a.date] || 0) + 1;
+      if (a.by && cnt[a.who]) replaced[a.who]++;
+    } else if (a.status === 'missed' && a.who && cnt[a.who]) missed[a.who]++;
+  }
+  const end = U < tripEnd() ? U : tripEnd();
+  for (let d = S.trip.start; d <= end; d = addDays(d, 1)) {
+    const pres = S.sheikhs.filter(s => presentOn(s, d));
+    for (const s of pres) pdays[s.id]++;
+    const n = perDay[d] || 0;
+    if (n && pres.length) for (const s of pres) share[s.id] += n / pres.length;
+  }
+  return { cnt, last, done, missed, replaced, share, pdays };
+}
+
+/* ============ واجهة ============ */
+let ui = { tab: 'today', date: clampDate(todayStr()), repDay: null, repCat: 'daily', draft: null };
+
+function commit(){
+  // الأعمال اليومية التي أُفرغت لا يبقى لها سجل
+  S.asg = S.asg.filter(a => !(work(a.workId)?.cat === 'daily' && !a.who && a.status === 'pending'));
+  save(); render();
+}
+let toastTimer;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); }
+
+let sheetOpen = false;
+function openSheet(title, body){
+  $('#sheet-title').textContent = title;
+  $('#sheet-body').innerHTML = body;
+  if (!sheetOpen) {
+    sheetOpen = true; $('#sheet').hidden = false; document.body.classList.add('locked');
+    history.pushState({ sheet: 1 }, '');
+  }
+}
+function hideSheet(){ sheetOpen = false; $('#sheet').hidden = true; document.body.classList.remove('locked'); }
+function closeSheet(){ if (!sheetOpen) return; if (history.state?.sheet) history.back(); else hideSheet(); }
+addEventListener('popstate', () => { if (sheetOpen) hideSheet(); });
+
+function render(){
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === ui.tab ? 'page' : 'false'));
+  $('#view').innerHTML = VIEWS[ui.tab]();
+}
+
+/* ---------- اليوم ---------- */
+function rowHTML({ w, a }){
+  const who = a?.who, by = a?.by, st = a?.status || 'pending';
+  const ids = `data-w="${w.id}"${a ? ` data-a="${a.id}"` : ''}`;
+  let cls = 'row', note = '', noteCls = '';
+  if (st === 'done') cls += ' is-done'; else if (st === 'missed') cls += ' is-miss'; else if (who) cls += ' is-set';
+  if (by) { note = `أعطاه ${nm(by)} بدلاً من ${nm(who)}`; noteCls = 'sw'; }
+  else if (st === 'missed') { note = who ? `لم يُنجزه ${nm(who)}` : 'لم يُقَم هذا العمل'; noteCls = 'no'; }
+  const s = who && sheikh(who);
+  const warn = s && !presentOn(s, ui.date) ? ` <span class="warn-t">${esc(absenceReason(s, ui.date))}</span>` : '';
+  return `<li class="${cls}">
+    <div class="r-top"><span class="wname">${esc(w.name)}</span>${w.cat !== 'daily' ? `<span class="tag">${CATSHORT[w.cat]}</span>` : ''}${warn}</div>
+    <div class="r-bot">
+      <button class="who${who ? '' : ' unset'}" data-act="pickWho" ${ids}>${who ? esc(nm(who)) : 'اختر الشيخ'}</button>
+      <button class="ic ok" data-act="setDone" ${ids} aria-pressed="${st === 'done' && !by}" aria-label="أنجزه">${I.check}</button>
+      <button class="ic sw" data-act="pickBy" ${ids} aria-pressed="${!!by}" aria-label="أعطاه غيره">${I.swap}</button>
+      <button class="ic no" data-act="setMiss" ${ids} aria-pressed="${st === 'missed'}" aria-label="لم يُنجز">${I.x}</button>
+    </div>
+    ${note ? `<div class="note ${noteCls}">${esc(note)}</div>` : ''}
+  </li>`;
+}
+function viewToday(){
+  if (!S.sheikhs.length) return `<div class="empty">
+    <h2>ابدأ بأسماء الخارجين</h2>
+    <p>الخروج مضبوط على ${daysWord(S.trip.days)} يبدأ ${wday(S.trip.start)} ${fmt(S.trip.start)}، ويمكن تغييره من الإعدادات.</p>
+    <button class="btn primary" data-act="addSheikhs">${I.plus} أضف المشايخ</button></div>`;
+  const d = ui.date, n = dayNo(d);
+  const pres = S.sheikhs.filter(s => presentOn(s, d));
+  const away = S.sheikhs.filter(s => !presentOn(s, d));
+  const rows = rowsFor(d);
+  const doneN = rows.filter(r => r.a?.status === 'done').length;
+  const isToday = d === todayStr();
+  const used = S.asg.some(a => a.status === 'done');
+  const lb = S.lastBackup ? diffDays(S.lastBackup.slice(0, 10), todayStr()) : null;
+  const banner = used && (lb === null || lb >= 2)
+    ? `<div class="banner noprint"><span>${lb === null ? 'لم تُحفظ نسخة احتياطية بعد.' : `آخر نسخة احتياطية قبل ${daysWord(lb)}.`} البيانات على هذا الهاتف وحده.</span><button class="btn" data-act="exportBackup">احفظ نسخة</button></div>` : '';
+  const storageWarn = storageOK ? '' : `<div class="banner"><span>المتصفح يمنع الحفظ على الجهاز؛ البيانات ستضيع عند الإغلاق.</span></div>`;
+  return `${storageWarn}
+  <div class="daybar">
+    <button class="ic" data-act="prevDay" aria-label="اليوم السابق" ${n <= 1 ? 'disabled' : ''}>${I.prev}</button>
+    <button class="dayinfo" data-act="goToday"><b>اليوم ${n} من ${S.trip.days}</b><span>${wday(d)} ${fmt(d)}</span>${isToday ? '' : '<em>اضغط للعودة إلى اليوم</em>'}</button>
+    <button class="ic" data-act="nextDay" aria-label="اليوم التالي" ${n >= S.trip.days ? 'disabled' : ''}>${I.next}</button>
+  </div>
+  <div class="meta"><span>الحاضرون <b>${pres.length}</b> من ${S.sheikhs.length}</span><span>أُنجز <b>${doneN}</b> من ${rows.length}</span>
+    ${away.map(s => `<span class="chip warn">${esc(s.name)}: ${esc(absenceReason(s, d))}</span>`).join('')}</div>
+  ${banner}
+  <div class="tools noprint">
+    <button class="btn" data-act="fillAll">${I.magic} وزّع الفارغ</button>
+    <button class="btn" data-act="addWork">${I.plus} إضافة عمل</button>
+  </div>
+  <ul class="rows">${rows.map(rowHTML).join('')}</ul>`;
+}
+
+/* ---------- الكشف ---------- */
+function viewReport(){
+  if (!S.sheikhs.length) return `<div class="empty"><h2>لا مشايخ بعد</h2><p>أضف أسماء الخارجين لتظهر الكشوف.</p><button class="btn primary" data-act="goTab" data-tab="sheikhs">المشايخ</button></div>`;
+  if (ui.repDay == null || ui.repDay > S.trip.days) ui.repDay = dayNo(clampDate(todayStr()));
+  const U = dateOf(ui.repDay), st = stats(U);
+  const ws = S.works.filter(w => w.cat === ui.repCat && (!w.off || S.asg.some(a => a.workId === w.id)));
+  const opts = Array.from({ length: S.trip.days }, (_, i) => `<option value="${i + 1}" ${i + 1 === ui.repDay ? 'selected' : ''}>حتى اليوم ${i + 1} (${wday(dateOf(i + 1))} ${fmtS(dateOf(i + 1))})</option>`).join('');
+  const seg = CATS.filter(([c]) => c !== 'other' || S.works.some(w => w.cat === 'other'))
+    .map(([c]) => `<button data-act="repCat" data-cat="${c}" aria-pressed="${c === ui.repCat}">${CATSHORT[c]}</button>`).join('');
+  const anyDone = S.asg.some(a => a.status === 'done' && a.date <= U);
+  const matrix = ws.length ? `<div class="tablewrap"><table class="matrix">
+    <thead><tr><th class="sticky">الشيخ</th>${ws.map(w => `<th><button class="linkish" data-act="workRep" data-w="${w.id}">${esc(w.name)}</button></th>`).join('')}<th>المجموع</th></tr></thead>
+    <tbody>${S.sheikhs.map(s => {
+      const eligible = st.pdays[s.id] > 0; let sum = 0;
+      const cells = ws.map(w => { const v = st.cnt[s.id][w.id] || 0; sum += v;
+        return !eligible ? '<td class="na">—</td>' : v ? `<td>${v}</td>` : '<td class="zero">0</td>'; }).join('');
+      return `<tr><th class="sticky"><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}</button></th>${cells}<td class="tot">${sum}</td></tr>`;
+    }).join('')}</tbody></table></div>
+    <p class="hint">الخانة الملوّنة: لم يتولّ هذا العمل بعد. اضغط اسم العمل لكشفه، واسم الشيخ لكشفه.</p>` : '<p class="muted">لا أعمال في هذا القسم.</p>';
+  const part = `<div class="tablewrap"><table class="part">
+    <thead><tr><th class="sticky">الشيخ</th><th>حضر</th><th>أدّى</th><th>حصّته</th><th>المشاركة</th></tr></thead>
+    <tbody>${S.sheikhs.map(s => {
+      const sh = st.share[s.id], dn = st.done[s.id], pct = sh > 0 ? Math.round(dn / sh * 100) : null;
+      const bar = pct === null ? '<span class="muted">—</span>'
+        : `<div class="barw${pct < 70 ? ' low' : ''}"><i><b style="width:${Math.min(100, pct)}%"></b></i><span>${pct}%</span></div>`;
+      return `<tr><th class="sticky"><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}</button></th><td>${daysWord(st.pdays[s.id]).replace('يوم واحد','1').replace('يومان','2').replace(/ (أيام|يوماً)$/,'')}</td><td>${dn}</td><td>${r1(sh)}</td><td>${bar}</td></tr>`;
+    }).join('')}</tbody></table></div>
+    <p class="hint">«حصّته» نصيبه العادل من الأعمال المنجزة، محسوباً على الأيام التي حضرها وحدها؛ فمن التحق متأخراً أو عُذر لا يُحسب عليه ما فاته. 100% يعني أنه أدّى نصيبه تماماً.</p>`;
+  return `<h2 class="print-title">كشف الأعمال حتى اليوم ${ui.repDay} — ${fmt(U)}</h2>
+  <div class="rep-head noprint"><select data-change="repDay" aria-label="حتى اليوم">${opts}</select>
+    <button class="btn" data-act="print">${I.print} طباعة</button></div>
+  ${anyDone ? '' : '<div class="banner noprint"><span>لم يُعلَّم أي عمل منجزاً حتى هذا اليوم. الكشف يعدّ ما أُنجز فقط (✓ في شاشة اليوم).</span></div>'}
+  <div class="seg noprint" role="group" aria-label="القسم">${seg}</div>
+  <h2 class="sec print-title">${CATNAME[ui.repCat]}</h2>
+  ${matrix}
+  <h2 class="sec">المشاركة العامة</h2>
+  ${part}`;
+}
+function workReport(wid){
+  const w = work(wid), U = dateOf(ui.repDay), st = stats(U);
+  const list = S.sheikhs.map((s, i) => ({ s, i, n: st.cnt[s.id][wid] || 0, last: st.last[s.id][wid] || '', eligible: st.pdays[s.id] > 0 }))
+    .sort((a, b) => (b.eligible - a.eligible) || (a.n - b.n) || (a.last < b.last ? -1 : a.last > b.last ? 1 : 0) || (a.i - b.i));
+  const nextDay = U < tripEnd() ? addDays(U, 1) : U;
+  const turn = list.find(x => x.eligible && presentOn(x.s, nextDay));
+  const body = `<div class="tablewrap"><table class="part">
+    <thead><tr><th>الشيخ</th><th>عدد المرات</th><th>آخر مرة</th><th>الحالة</th></tr></thead>
+    <tbody>${list.map(x => `<tr><td><b>${esc(x.s.name)}</b></td><td>${x.n}</td><td>${x.last ? `اليوم ${dayNo(x.last)}` : '—'}</td>
+      <td>${!x.eligible ? '<span class="muted">لم يحضر بعد</span>' : x === turn ? '<span class="chip ok">الدور عليه</span>' : x.n ? '<span class="muted">تولّاه</span>' : '<span class="chip warn">لم يتولّه</span>'}</td></tr>`).join('')}</tbody>
+  </table></div>`;
+  openSheet(`كشف «${w.name}» حتى اليوم ${ui.repDay}`, body);
+}
+function sheikhReport(sid){
+  const s = sheikh(sid), U = dateOf(ui.repDay), st = stats(U);
+  const sh = st.share[sid], pct = sh > 0 ? Math.round(st.done[sid] / sh * 100) + '%' : '—';
+  const sections = CATS.map(([c, label]) => {
+    const ws = S.works.filter(w => w.cat === c && (!w.off || st.cnt[sid][w.id]));
+    if (!ws.length) return '';
+    const did = ws.filter(w => st.cnt[sid][w.id]), not = ws.filter(w => !st.cnt[sid][w.id]);
+    return `<div class="grp">${label}</div>
+      ${did.length ? `<div class="chips">${did.map(w => `<span class="chip ok">${esc(w.name)} · ${st.cnt[sid][w.id]}</span>`).join('')}</div>` : ''}
+      ${not.length ? `<p class="small muted" style="margin:8px 0 4px">لم يتولَّ بعد:</p><div class="chips">${not.map(w => `<span class="chip warn">${esc(w.name)}</span>`).join('')}</div>` : ''}`;
+  }).join('');
+  openSheet(`كشف ${s.name} حتى اليوم ${ui.repDay}`, `<div class="stats">
+      <div class="stat"><b>${st.pdays[sid]}</b><span>أيام حضوره</span></div>
+      <div class="stat"><b>${st.done[sid]}</b><span>أعمال أدّاها</span></div>
+      <div class="stat"><b>${pct}</b><span>من حصّته (${r1(sh)})</span></div>
+      <div class="stat"><b>${st.missed[sid]}</b><span>كُلّف ولم يُنجز</span></div>
+      <div class="stat"><b>${st.replaced[sid]}</b><span>أعطاها غيرُه عنه</span></div>
+      <div class="stat"><b>${absenceReason(s, clampDate(todayStr())) ? '✗' : '✓'}</b><span>${esc(absenceReason(s, clampDate(todayStr())) || 'حاضر اليوم')}</span></div>
+    </div>${sections}`);
+}
+
+/* ---------- المشايخ ---------- */
+function periodTxt(s){
+  const exc = (s.excuses || []).length ? ` · أعذار: ${s.excuses.length}` : '';
+  if (!s.from && !s.to) return `طوال الخروج${exc}`;
+  const n = diffDays(sFrom(s), sTo(s)) + 1;
+  return `من اليوم ${dayNo(sFrom(s))} إلى اليوم ${dayNo(sTo(s))} · ${daysWord(n)}${exc}`;
+}
+function viewSheikhs(){
+  const t = clampDate(todayStr());
+  return `<div class="bar"><h2>المشايخ <small>${S.sheikhs.length}</small></h2><button class="btn primary" data-act="addSheikhs">${I.plus} إضافة</button></div>
+  ${S.sheikhs.length ? `<ul class="cards">${S.sheikhs.map(s => {
+    const r = absenceReason(s, t);
+    return `<li><button class="card s-card" data-act="editSheikh" data-sid="${s.id}"><span class="grow"><b>${esc(s.name)}</b><span class="small muted">${esc(periodTxt(s))}</span></span>
+      <span class="chip ${r ? 'warn' : 'ok'}">${esc(r || 'حاضر')}</span></button></li>`;
+  }).join('')}</ul><p class="hint">اضغط الاسم لتعديله، ولتحديد مدة خروجه أو إضافة عذر.</p>`
+  : '<div class="empty"><p>لم يُضف أحد بعد.</p></div>'}`;
+}
+function addSheikhsSheet(){
+  openSheet('إضافة مشايخ', `<label class="fld"><span>اكتب كل اسم في سطر</span><textarea id="names" placeholder="محمود&#10;وائل&#10;محمد"></textarea></label>
+    <p class="small muted">يُضافون طوال مدة الخروج، ويمكن تعديل مدة كل واحد بعدها.</p>
+    <div class="sheet-actions"><button class="btn primary" data-act="saveNames">إضافة</button></div>`);
+  setTimeout(() => $('#names')?.focus(), 250);
+}
+function excTxt(e){ return `${fmtS(e.from)}${e.to !== e.from ? ' – ' + fmtS(e.to) : ''} (${daysWord(diffDays(e.from, e.to) + 1)})${e.note ? ' · ' + e.note : ''}`; }
+function sheikhSheet(){
+  const d = ui.draft, custom = !!(d.from || d.to);
+  const from = d.from || S.trip.start, days = diffDays(from, d.to || tripEnd()) + 1;
+  const exists = !!sheikh(d.id);
+  openSheet(exists ? `تعديل: ${d.name}` : 'شيخ جديد', `
+  <label class="fld"><span>الاسم</span><input id="sk-name" value="${esc(d.name)}" autocomplete="off"></label>
+  <fieldset class="fld"><legend>مدة خروجه</legend>
+    <label class="radio"><input type="radio" name="sk-mode" value="all" ${custom ? '' : 'checked'} data-live="sk"> طوال الخروج (${daysWord(S.trip.days)})</label>
+    <label class="radio"><input type="radio" name="sk-mode" value="custom" ${custom ? 'checked' : ''} data-live="sk"> مدة خاصة</label>
+    <div id="sk-custom" class="grid2" ${custom ? '' : 'hidden'}>
+      <label class="fld"><span>يبدأ</span><input type="date" id="sk-from" value="${from}" min="${S.trip.start}" max="${tripEnd()}" data-live="sk"></label>
+      <label class="fld"><span>عدد الأيام</span><input type="number" id="sk-days" inputmode="numeric" min="1" value="${days}" data-live="sk"></label>
+      <p class="small muted" id="sk-end"></p>
+    </div>
+  </fieldset>
+  <fieldset class="fld"><legend>الأعذار — لا يُوزَّع عليه فيها ولا تُحسب عليه</legend>
+    ${d.excuses.length ? `<ul class="exc">${d.excuses.map(e => `<li><span>${esc(excTxt(e))}</span><button class="ic sm" data-act="delExc" data-id="${e.id}" aria-label="حذف العذر">${I.x}</button></li>`).join('')}</ul>` : '<p class="small muted">لا أعذار.</p>'}
+    <div class="grid3">
+      <label class="fld"><span>من</span><input type="date" id="ex-from" value="${clampDate(todayStr())}" min="${S.trip.start}" max="${tripEnd()}"></label>
+      <label class="fld"><span>أيام</span><input type="number" id="ex-days" value="1" min="1" inputmode="numeric"></label>
+      <label class="fld"><span>السبب</span><input id="ex-note" placeholder="اختياري"></label>
+    </div>
+    <button class="btn block" style="margin-top:8px" data-act="addExc">${I.plus} إضافة عذر</button>
+  </fieldset>
+  <div class="sheet-actions"><button class="btn primary" data-act="saveSheikh">حفظ</button>
+    ${exists ? '<button class="btn ghost danger" data-act="delSheikh">حذف الشيخ</button>' : ''}</div>`);
+  LIVE.sk();
+}
+function readSheikhForm(){
+  const d = ui.draft;
+  d.name = $('#sk-name').value.trim();
+  const custom = document.querySelector('input[name=sk-mode]:checked')?.value === 'custom';
+  if (custom) {
+    let from = $('#sk-from').value; const n = Math.max(1, parseInt($('#sk-days').value, 10) || 1);
+    if (!isDate(from)) from = S.trip.start;
+    from = clampDate(from); let to = addDays(from, n - 1); if (to > tripEnd()) to = tripEnd();
+    d.from = from === S.trip.start ? null : from; d.to = to === tripEnd() ? null : to;
+    if (!d.from && !d.to && from !== S.trip.start) d.from = from;
+  } else { d.from = null; d.to = null; }
+}
+
+/* ---------- الأعمال ---------- */
+function viewWorks(){
+  const used = id => S.asg.filter(a => a.workId === id && a.status === 'done').length;
+  return `<div class="bar"><h2>الأعمال</h2><button class="btn primary" data-act="newWork">${I.plus} عمل</button></div>
+  <p class="small muted" style="margin:0">الأعمال اليومية تظهر في شاشة اليوم كل يوم. وغيرها يُضاف لليوم من زر «إضافة عمل».<br>اضغط اسم أي عمل لتغيير اسمه أو قسمه أو حذفه.</p>
+  ${CATS.map(([c, label]) => {
+    const ws = S.works.filter(w => w.cat === c);
+    if (!ws.length && c === 'other') return '';
+    return `<h3 class="sec">${label} <small>${ws.length}</small></h3><ul class="cards">${ws.map((w, i) => {
+      const u = used(w.id);
+      return `<li class="card w-card${w.off ? ' off' : ''}"><button class="w-name" data-act="editWork" data-w="${w.id}" aria-label="تعديل ${esc(w.name)}">${I.edit}<span>${esc(w.name)}</span>${w.off ? '<span class="tag">موقوف</span>' : ''}</button>
+        ${u ? `<span class="small muted">أُعطي ${u}</span>` : ''}
+        <button class="ic sm" data-act="moveWork" data-w="${w.id}" data-dir="-1" aria-label="إلى الأعلى" ${i ? '' : 'disabled'}>${I.up}</button>
+        <button class="ic sm" data-act="moveWork" data-w="${w.id}" data-dir="1" aria-label="إلى الأسفل" ${i < ws.length - 1 ? '' : 'disabled'}>${I.down}</button></li>`;
+    }).join('') || '<li class="small muted">لا شيء.</li>'}</ul>`;
+  }).join('')}`;
+}
+function workSheet(w){
+  const isNew = !w; w = w || { id: '', name: '', cat: 'daily' };
+  const recN = isNew ? 0 : S.asg.filter(a => a.workId === w.id).length, has = recN > 0;
+  openSheet(isNew ? 'عمل جديد' : `تعديل: ${w.name}`, `
+    <label class="fld"><span>اسم العمل</span><input id="wk-name" value="${esc(w.name)}" autocomplete="off"></label>
+    <label class="fld"><span>القسم</span><select id="wk-cat">${CATS.map(([c, l]) => `<option value="${c}" ${c === w.cat ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <p class="small muted">«الأعمال اليومية» تُعرض كل يوم. وسائر الأقسام تُضاف لليوم عند إعطائها.</p>
+    <div class="sheet-actions"><button class="btn primary" data-act="saveWork" data-w="${w.id}">حفظ</button>
+    ${isNew ? '' : has ? `<p class="small muted" style="margin:8px 0 0">لهذا العمل ${recN === 1 ? 'سجلٌّ واحد' : recN === 2 ? 'سجلّان' : recN + ' سجلّات'} في التوزيع. إيقافه يُخفيه من الأيام القادمة ويُبقي سجلّه في الكشوف، وحذفه يمحو سجلّه أيضاً.</p>
+      <button class="btn ghost" data-act="toggleWork" data-w="${w.id}">${w.off ? 'إعادة تفعيله' : 'إيقافه'}</button>` : ''}
+    ${isNew ? '' : `<button class="btn ghost danger" data-act="delWork" data-w="${w.id}">${has ? 'حذف العمل وسجلّه' : 'حذف العمل'}</button>`}</div>`);
+}
+
+/* ---------- الإعدادات ---------- */
+function viewSettings(){
+  const quick = [[3,'3 أيام'],[10,'10 أيام'],[15,'15 يوماً'],[40,'40 يوماً'],[120,'4 أشهر']];
+  return `<div class="panel"><h2>الخروج</h2>
+    <label class="fld"><span>اسم الخروج أو الجهة (اختياري)</span><input id="t-name" value="${esc(S.trip.name)}" placeholder="مثلاً: خروج 40 يوماً — مسجد النور"></label>
+    <label class="fld"><span>يبدأ</span><input type="date" id="t-start" value="${S.trip.start}" data-live="trip"></label>
+    <label class="fld"><span>المدة بالأيام</span><input type="number" id="t-days" min="1" max="400" inputmode="numeric" value="${S.trip.days}" data-live="trip">
+      <div class="quick">${quick.map(([n, l]) => `<button data-act="tripDays" data-n="${n}" aria-pressed="${n === S.trip.days}">${l}</button>`).join('')}</div></label>
+    <p class="small muted" id="t-end"></p>
+    <button class="btn primary block" data-act="saveTrip">حفظ</button></div>
+  <div class="panel"><h2>النسخة الاحتياطية</h2>
+    <p class="small muted">البيانات محفوظة على هذا الهاتف وحده. احفظ نسخة كل يوم أو يومين وأرسلها لنفسك على واتساب؛ فإن ضاع الهاتف استُعيد منها كل شيء.</p>
+    <p class="small">${S.lastBackup ? `آخر نسخة: ${wday(S.lastBackup.slice(0, 10))} ${fmt(S.lastBackup.slice(0, 10))}` : 'لم تُحفظ نسخة بعد.'}</p>
+    <div class="row-btns"><button class="btn primary" data-act="exportBackup">${I.share} حفظ نسخة</button><button class="btn" data-act="importBackup">${I.load} استعادة</button></div></div>
+  <div class="panel"><h2>خروج جديد</h2>
+    <p class="small muted">يمسح المشايخ والتوزيع كله، ويُبقي قائمة الأعمال. احفظ نسخة قبله.</p>
+    <button class="btn danger block" data-act="newTrip">بدء خروج جديد</button></div>
+  <p class="hint" style="text-align:center">رفيق الدعاة · يعمل دون إنترنت</p>`;
+}
+
+const VIEWS = { today: viewToday, report: viewReport, sheikhs: viewSheikhs, works: viewWorks, settings: viewSettings };
+
+/* ============ لاقطات الإدخال الحيّ ============ */
+const LIVE = {
+  trip(){
+    const s = $('#t-start')?.value, n = parseInt($('#t-days')?.value, 10);
+    const el = $('#t-end'); if (!el) return;
+    el.textContent = isDate(s) && n > 0 ? `ينتهي ${wday(addDays(s, n - 1))} ${fmt(addDays(s, n - 1))}` : '';
+    document.querySelectorAll('[data-act=tripDays]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === n));
+  },
+  sk(){
+    const custom = document.querySelector('input[name=sk-mode]:checked')?.value === 'custom';
+    const box = $('#sk-custom'); if (!box) return; box.hidden = !custom;
+    const s = $('#sk-from').value, n = parseInt($('#sk-days').value, 10);
+    if (isDate(s) && n > 0) {
+      const e = addDays(s, n - 1);
+      $('#sk-end').textContent = `ينتهي ${wday(e)} ${fmt(e)} (اليوم ${dayNo(e)} من الخروج)` + (e > tripEnd() ? ' — يتجاوز نهاية الخروج فيُقصر عليها' : '');
+    } else $('#sk-end').textContent = '';
+  },
+};
+
+/* ============ الأفعال ============ */
+const A = {
+  goTab(ds){ ui.tab = ds.tab; if (sheetOpen) closeSheet(); render(); scrollTo(0, 0); },
+  closeSheet(){ closeSheet(); },
+  prevDay(){ if (dayNo(ui.date) > 1) { ui.date = addDays(ui.date, -1); render(); } },
+  nextDay(){ if (dayNo(ui.date) < S.trip.days) { ui.date = addDays(ui.date, 1); render(); } },
+  goToday(){ ui.date = clampDate(todayStr()); render(); },
+
+  pickWho(ds){ openPicker(ds, 'who'); },
+  pickBy(ds){
+    const a = rowAsg(ds, false);
+    if (!a?.who) return toast('اختر الشيخ المكلَّف أولاً');
+    if (a.by) { a.by = null; a.status = 'pending'; commit(); return toast('أُلغي الاستبدال'); }
+    openPicker(ds, 'by');
+  },
+  setDone(ds){
+    const a = rowAsg(ds, true);
+    if (!a.who) { commit(); return toast('اختر الشيخ أولاً'); }
+    if (a.status === 'done' && !a.by) a.status = 'pending'; else { a.status = 'done'; a.by = null; }
+    commit();
+  },
+  setMiss(ds){
+    const a = rowAsg(ds, true);
+    if (a.status === 'missed') a.status = 'pending'; else { a.status = 'missed'; a.by = null; }
+    commit();
+  },
+  choose(ds){
+    const a = rowAsg(ds, true);
+    if (ds.mode === 'who') { a.who = ds.sid; if (a.by === ds.sid) { a.by = null; } }
+    else { a.by = ds.sid; a.status = 'done'; }
+    closeSheet(); commit();
+  },
+  clearWho(ds){ const a = rowAsg(ds, false); if (a) { a.who = null; a.by = null; a.status = 'pending'; } closeSheet(); commit(); },
+  removeRow(ds){ S.asg = S.asg.filter(a => a.id !== ds.a); closeSheet(); commit(); },
+  fillAll(){
+    let c = 0, none = false;
+    for (const { w, a } of rowsFor(ui.date)) {
+      if (a && (a.who || a.status === 'missed')) continue;
+      const top = rank(w.id, ui.date, a?.id).find(x => x.present);
+      if (!top) { none = true; break; }
+      const r = a || rowAsg({ w: w.id }, true); r.who = top.s.id; c++;
+    }
+    commit();
+    toast(none ? 'لا أحد حاضر في هذا اليوم' : c ? `وُزِّع ${c === 1 ? 'عمل واحد' : c === 2 ? 'عملان' : c + ' أعمال'} على الأقل تولّياً` : 'كل الأعمال موزّعة');
+  },
+  addWork(){
+    const counts = {};
+    for (const a of S.asg) if (a.status === 'done') counts[a.workId] = (counts[a.workId] || 0) + 1;
+    const body = CATS.filter(([c]) => c !== 'daily').map(([c, label]) => {
+      const ws = S.works.filter(w => w.cat === c && !w.off); if (!ws.length) return '';
+      return `<div class="grp">${label}</div>` + ws.map(w => {
+        const n = counts[w.id] || 0;
+        return `<button class="pick" data-act="addRow" data-w="${w.id}"><span class="p-name">${esc(w.name)}</span><span class="p-sub${n ? '' : ' zero'}">${n ? `أُعطي ${timesWord(n)}` : 'لم يُعطَ بعد'}</span></button>`;
+      }).join('');
+    }).join('');
+    openSheet(`إضافة عمل إلى اليوم ${dayNo(ui.date)}`, body + `<div class="sheet-actions"><button class="btn ghost" data-act="newWork">${I.plus} عمل غير موجود في القائمة</button></div>`);
+  },
+  addRow(ds){
+    const a = { id: uid(), date: ui.date, workId: ds.w, who: null, by: null, status: 'pending' };
+    S.asg.push(a); save(); render();
+    openPicker({ w: ds.w, a: a.id }, 'who');
+  },
+
+  /* المشايخ */
+  addSheikhs(){ if (ui.tab !== 'sheikhs') { ui.tab = 'sheikhs'; render(); } addSheikhsSheet(); },
+  saveNames(){
+    const have = new Set(S.sheikhs.map(s => s.name));
+    const names = $('#names').value.split(/\n|،|,/).map(x => x.trim()).filter(Boolean);
+    let n = 0;
+    for (const name of names) if (!have.has(name)) { S.sheikhs.push({ id: uid(), name, from: null, to: null, excuses: [] }); have.add(name); n++; }
+    if (!n) return toast('لم يُكتب اسم جديد');
+    closeSheet(); commit(); toast(`أُضيف ${n === 1 ? 'شيخ واحد' : n === 2 ? 'شيخان' : n + ' مشايخ'}`);
+  },
+  editSheikh(ds){ ui.draft = JSON.parse(JSON.stringify(sheikh(ds.sid))); ui.draft.excuses ||= []; sheikhSheet(); },
+  addExc(){
+    readSheikhForm();
+    const from = $('#ex-from').value; const n = Math.max(1, parseInt($('#ex-days').value, 10) || 1);
+    if (!isDate(from)) return toast('اختر تاريخ بداية العذر');
+    ui.draft.excuses.push({ id: uid(), from, to: addDays(from, n - 1), note: $('#ex-note').value.trim() });
+    ui.draft.excuses.sort((a, b) => a.from < b.from ? -1 : 1);
+    sheikhSheet();
+  },
+  delExc(ds){ readSheikhForm(); ui.draft.excuses = ui.draft.excuses.filter(e => e.id !== ds.id); sheikhSheet(); },
+  saveSheikh(){
+    readSheikhForm(); const d = ui.draft;
+    if (!d.name) return toast('اكتب الاسم');
+    if (S.sheikhs.some(s => s.name === d.name && s.id !== d.id)) return toast('هذا الاسم موجود');
+    const i = S.sheikhs.findIndex(s => s.id === d.id);
+    if (i >= 0) S.sheikhs[i] = d; else S.sheikhs.push(d);
+    closeSheet(); commit(); toast('حُفظ');
+  },
+  delSheikh(){
+    const id = ui.draft.id;
+    if (S.asg.some(a => a.who === id || a.by === id))
+      return alert('لهذا الشيخ أعمالٌ مسجّلة، وحذفُه يُفسد الكشوف.\nإن رجع أو انقطع فاجعل «مدة خاصة» تنتهي في آخر يومٍ حضره.');
+    if (!confirm(`حذف ${nm(id)}؟`)) return;
+    S.sheikhs = S.sheikhs.filter(s => s.id !== id); closeSheet(); commit();
+  },
+
+  /* الأعمال */
+  newWork(){ workSheet(null); },
+  editWork(ds){ workSheet(work(ds.w)); },
+  saveWork(ds){
+    const name = $('#wk-name').value.trim(), cat = $('#wk-cat').value;
+    if (!name) return toast('اكتب اسم العمل');
+    if (S.works.some(w => w.name === name && w.cat === cat && w.id !== ds.w)) return toast('هذا العمل موجود');
+    if (ds.w) { const w = work(ds.w); w.name = name; w.cat = cat; } else S.works.push({ id: uid(), name, cat });
+    closeSheet(); commit();
+  },
+  toggleWork(ds){ const w = work(ds.w); w.off = !w.off; closeSheet(); commit(); },
+  delWork(ds){
+    const w = work(ds.w), n = S.asg.filter(a => a.workId === ds.w).length;
+    const msg = n ? `حذف «${w.name}» ومعه ${n} من سجلّات التوزيع؟ لا يمكن التراجع، وستتغيّر الكشوف.` : `حذف «${w.name}» من القائمة؟`;
+    if (!confirm(msg)) return;
+    S.works = S.works.filter(x => x.id !== ds.w); S.asg = S.asg.filter(a => a.workId !== ds.w);
+    closeSheet(); commit(); toast('حُذف العمل');
+  },
+  moveWork(ds){
+    const w = work(ds.w), list = S.works.filter(x => x.cat === w.cat), j = list.indexOf(w) + +ds.dir;
+    if (j < 0 || j >= list.length) return;
+    const a = S.works.indexOf(w), b = S.works.indexOf(list[j]);
+    [S.works[a], S.works[b]] = [S.works[b], S.works[a]]; commit();
+  },
+
+  /* الكشف */
+  repCat(ds){ ui.repCat = ds.cat; render(); },
+  workRep(ds){ workReport(ds.w); },
+  sheikhRep(ds){ sheikhReport(ds.sid); },
+  print(){ window.print(); },
+
+  /* الإعدادات */
+  tripDays(ds){ $('#t-days').value = ds.n; LIVE.trip(); },
+  saveTrip(){
+    const start = $('#t-start').value, days = parseInt($('#t-days').value, 10);
+    if (!isDate(start)) return toast('اختر تاريخ البداية');
+    if (!(days >= 1 && days <= 400)) return toast('المدة بين 1 و400 يوم');
+    const end = addDays(start, days - 1);
+    const outside = S.asg.filter(a => a.date < start || a.date > end).length;
+    if (outside && !confirm(`${outside} من السجلات تقع خارج المدة الجديدة؛ ستُخفى من الشاشات ولن تُحذف. متابعة؟`)) return;
+    S.trip = { name: $('#t-name').value.trim(), start, days };
+    for (const s of S.sheikhs) {
+      if (s.from && (s.from < start || s.from > end)) s.from = null;
+      if (s.to && (s.to > end || s.to < start)) s.to = null;
+    }
+    ui.date = clampDate(todayStr()); ui.repDay = null; commit(); toast('حُفظ');
+  },
+  async exportBackup(){
+    const data = JSON.stringify({ app: 'rafiq-aldoat', v: 1, exportedAt: new Date().toISOString(), data: S });
+    const fname = `rafiq-aldoat-${todayStr()}.json`;
+    const file = new File([data], fname, { type: 'application/json' });
+    const mark = () => { S.lastBackup = new Date().toISOString(); save(); render(); toast('حُفظت النسخة'); };
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'نسخة رفيق الدعاة' }); return mark(); }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(file), a = document.createElement('a');
+    a.href = url; a.download = fname; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000); mark();
+  },
+  importBackup(){ $('#import-file').click(); },
+  newTrip(){
+    if (!confirm('سيُمسح المشايخ والتوزيع كله، وتبقى قائمة الأعمال. هل حفظت نسخة؟ متابعة؟')) return;
+    S.sheikhs = []; S.asg = []; S.trip = { name: '', start: todayStr(), days: S.trip.days }; S.lastBackup = null;
+    ui.date = clampDate(todayStr()); ui.repDay = null; ui.tab = 'today'; commit();
+  },
+};
+const CH = {
+  repDay(el){ ui.repDay = +el.value; render(); },
+  async importFile(el){
+    const f = el.files[0]; el.value = ''; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text()), d = j.data;
+      if (j.app !== 'rafiq-aldoat' || !d || !Array.isArray(d.sheikhs) || !Array.isArray(d.works) || !Array.isArray(d.asg) || !d.trip) throw 0;
+      if (!confirm(`نسخة ${j.exportedAt ? 'محفوظة في ' + fmt(j.exportedAt.slice(0, 10)) : ''} فيها ${d.sheikhs.length} مشايخ و${d.asg.length} سجلاً. ستحلّ محلّ ما على الهاتف الآن. متابعة؟`)) return;
+      S = d; ui.date = clampDate(todayStr()); ui.repDay = null; ui.tab = 'today'; commit(); toast('استُعيدت النسخة');
+    } catch (e) { alert('الملف ليس نسخة صالحة من رفيق الدعاة.'); }
+  },
+};
+
+/* منتقي الشيخ */
+function openPicker(ds, mode){
+  const a = rowAsg(ds, false), w = work(ds.w), d = ui.date;
+  const list = rank(w.id, d, a?.id).filter(x => !(mode === 'by' && x.s.id === a.who));
+  let suggested = false;
+  const items = list.map(x => {
+    const reason = x.present ? '' : absenceReason(x.s, d);
+    let badge = '';
+    if (x.present && !suggested) { suggested = true; badge = '<span class="badge">مقترح</span>'; }
+    const cur = (mode === 'who' ? a?.who : a?.by) === x.s.id;
+    const sub = x.turns ? `تولّاه ${timesWord(x.turns)}${x.last ? ` · آخرها اليوم ${dayNo(x.last)}` : ''}` : 'لم يتولّه بعد';
+    const loadT = x.loadNames.length ? ` · عليه اليوم: ${x.loadNames.join('، ')}` : '';
+    return `<button class="pick${cur ? ' cur' : ''}" data-act="choose" data-mode="${mode}" data-sid="${x.s.id}" data-w="${w.id}"${a ? ` data-a="${a.id}"` : ''} ${x.present ? '' : 'disabled'}>
+      <span class="p-name">${esc(x.s.name)} ${badge}</span>
+      <span class="p-sub${!reason && !x.turns ? ' zero' : ''}">${esc(reason || sub + loadT)}</span></button>`;
+  }).join('');
+  const extra = [];
+  if (mode === 'who' && a?.who) extra.push(`<button class="btn ghost" data-act="clearWho" data-w="${w.id}" data-a="${a.id}">إلغاء التكليف</button>`);
+  if (w.cat !== 'daily' && a) extra.push(`<button class="btn ghost danger" data-act="removeRow" data-a="${a.id}">حذف هذا العمل من اليوم</button>`);
+  openSheet(mode === 'who' ? `من يُعطي «${w.name}»؟` : `من أعطى «${w.name}» بدلاً من ${nm(a.who)}؟`,
+    items + (extra.length ? `<div class="sheet-actions">${extra.join('')}</div>` : ''));
+}
+
+/* ============ ربط الأحداث ============ */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  const f = A[el.dataset.act]; if (f) { e.preventDefault(); f(el.dataset, el); }
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-change]'); if (el) CH[el.dataset.change]?.(el);
+  const lv = e.target.closest('[data-live]'); if (lv) LIVE[lv.dataset.live]?.();
+});
+document.addEventListener('input', e => { const lv = e.target.closest('[data-live]'); if (lv) LIVE[lv.dataset.live]?.(); });
+
+render();
+if (ui.tab === 'settings') LIVE.trip();
+new MutationObserver(() => { if (ui.tab === 'settings') LIVE.trip(); }).observe($('#view'), { childList: true });
+
+navigator.storage?.persist?.().catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:')
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
