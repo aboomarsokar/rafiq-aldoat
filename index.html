@@ -154,6 +154,8 @@ thead th{font-size:12.5px;font-weight:600;vertical-align:bottom;color:var(--mute
 .barw span{font-size:13px;min-width:38px;text-align:start}
 .hint{font-size:13px;color:var(--muted);margin:8px 2px 0}
 
+.log{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.log li{background:var(--bg);border-radius:10px;padding:7px 12px;font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{background:var(--bg);border-radius:12px;padding:8px 10px}
 .stat b{display:block;font-size:20px}
@@ -521,6 +523,10 @@ function viewReport(){
   <div class="rep-head noprint"><select data-change="repDay" aria-label="حتى اليوم">${opts}</select>
     <button class="btn" data-act="print">${I.print} طباعة</button></div>
   ${anyDone ? '' : '<div class="banner noprint"><span>لم يُعلَّم أي عمل منجزاً حتى هذا اليوم. الكشف يعدّ ما أُنجز فقط (✓ في شاشة اليوم).</span></div>'}
+  <select class="noprint" data-change="workRepPick" aria-label="كشف عمل معيّن" style="margin-bottom:12px">
+    <option value="">كشف عمل معيّن: من أدّاه ومتى…</option>
+    ${CATS.map(([c, l]) => { const ws2 = S.works.filter(w => w.cat === c); return ws2.length ? `<optgroup label="${l}">${ws2.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('')}</optgroup>` : ''; }).join('')}
+  </select>
   <div class="seg noprint" role="group" aria-label="القسم">${seg}</div>
   <h2 class="sec print-title">${CATNAME[ui.repCat]}</h2>
   ${matrix}
@@ -533,12 +539,24 @@ function workReport(wid){
     .sort((a, b) => (b.eligible - a.eligible) || (a.n - b.n) || (a.last < b.last ? -1 : a.last > b.last ? 1 : 0) || (a.i - b.i));
   const nextDay = U < tripEnd() ? addDays(U, 1) : U;
   const turn = list.find(x => x.eligible && presentOn(x.s, nextDay));
+  const recs = S.asg.filter(a => a.workId === wid && a.date <= U && a.date >= S.trip.start).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const daysOf = {};
+  for (const a of recs) if (a.status === 'done') { const p = a.by || a.who; (daysOf[p] ||= []).push(dayNo(a.date)); }
+  const logLine = a => {
+    const d = `<b>اليوم ${dayNo(a.date)}</b> <span class="muted">${wday(a.date)} ${fmtS(a.date)}</span>`;
+    const t = a.status === 'done' ? (a.by ? `أعطاه <b>${esc(nm(a.by))}</b> بدلاً من ${esc(nm(a.who))}` : `أعطاه <b>${esc(nm(a.who))}</b>`)
+      : a.status === 'missed' ? `<span class="warn-t">${a.who ? `لم يُنجزه ${esc(nm(a.who))}` : 'لم يُقَم'}</span>`
+      : a.who ? `مكلَّف به ${esc(nm(a.who))} <span class="muted">(لم يُعلَّم بعد)</span>` : '<span class="muted">لم يُكلَّف به أحد</span>';
+    return `<li>${d} — ${t}</li>`;
+  };
+  const log = recs.length ? `<div class="grp" style="margin-top:16px">السجلّ يوماً بيوم</div><ul class="log">${recs.map(logLine).join('')}</ul>`
+    : '<p class="small muted" style="margin-top:12px">لم يُسجَّل لهذا العمل شيء حتى هذا اليوم.</p>';
   const body = `<div class="tablewrap"><table class="part">
-    <thead><tr><th>الشيخ</th><th>عدد المرات</th><th>آخر مرة</th><th>الحالة</th></tr></thead>
-    <tbody>${list.map(x => `<tr><td><b>${esc(x.s.name)}</b></td><td>${x.n}</td><td>${x.last ? `اليوم ${dayNo(x.last)}` : '—'}</td>
+    <thead><tr><th>الشيخ</th><th>عدد المرات</th><th>في الأيام</th><th>الحالة</th></tr></thead>
+    <tbody>${list.map(x => `<tr><td><b>${esc(x.s.name)}</b></td><td>${x.n}</td><td>${daysOf[x.s.id] ? daysOf[x.s.id].join('، ') : '—'}</td>
       <td>${!x.eligible ? '<span class="muted">لم يحضر بعد</span>' : x === turn ? '<span class="chip ok">الدور عليه</span>' : x.n ? '<span class="muted">تولّاه</span>' : '<span class="chip warn">لم يتولّه</span>'}</td></tr>`).join('')}</tbody>
   </table></div>`;
-  openSheet(`كشف «${w.name}» حتى اليوم ${ui.repDay}`, body);
+  openSheet(`كشف «${w.name}» حتى اليوم ${ui.repDay}`, body + log);
 }
 function sheikhReport(sid){
   const s = sheikh(sid), U = dateOf(ui.repDay), st = stats(U);
@@ -865,6 +883,7 @@ const A = {
 };
 const CH = {
   repDay(el){ ui.repDay = +el.value; render(); },
+  workRepPick(el){ const v = el.value; el.value = ''; if (v) workReport(v); },
   async importFile(el){
     const f = el.files[0]; el.value = ''; if (!f) return;
     try {
