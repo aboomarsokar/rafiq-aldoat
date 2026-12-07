@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-07T10:22:41.182Z",
+        "reason": "user requested a distinctive install button with gentle motion (2026-12-07); the flagged animation is the CTA light sweep, not scrolling content"
+      }
+    ]
+  }
+}

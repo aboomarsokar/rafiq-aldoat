@@ -187,7 +187,13 @@ thead th{font-size:12.5px;font-weight:600;vertical-align:bottom;color:var(--mute
 .matrix tfoot td.all svg.i{width:17px;height:17px;vertical-align:-3px}
 .tot{font-weight:700}
 .linkish{all:unset;cursor:pointer;color:var(--accent);text-decoration:underline dotted;text-underline-offset:3px}
-.name-btn{all:unset;cursor:pointer;font-weight:600}
+/* ما يُضغط في الكشف: اسم الشيخ واسم العمل يبدوان زرّين صغيرين أخضرين بسهمٍ يدلّ على أنهما يفتحان التفاصيل */
+.name-btn,.col-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:3px;color:var(--accent);background:var(--accent-soft);font-weight:600;border-radius:9px;padding:4px 8px;line-height:1.35;-webkit-tap-highlight-color:transparent;transition:background-color .15s}
+.col-btn{font-size:12.5px;padding:4px 6px;text-align:center;justify-content:center}
+.name-btn svg.i,.col-btn svg.i{flex:none;width:13px;height:13px;stroke-width:2.6;opacity:.8}
+.name-btn:active,.col-btn:active{background:color-mix(in srgb,var(--accent) 22%,var(--card))}
+.name-btn:focus-visible,.col-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover){.name-btn:hover,.col-btn:hover{background:color-mix(in srgb,var(--accent) 18%,var(--card))}}
 .part td:first-child,.part th:first-child{text-align:start}
 .barw{display:flex;align-items:center;gap:6px;min-width:96px}
 .barw i{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden;display:block}
@@ -250,6 +256,9 @@ fieldset.fld>legend+*{clear:both}
 .panel p{margin:0 0 10px}
 .row-btns{display:flex;gap:8px;flex-wrap:wrap}
 .row-btns .btn{flex:1}
+a.btn{text-decoration:none;color:inherit}
+.about .dev{margin:4px 0 10px;font-size:15px}
+.print-foot{display:none}
 
 #sheet{position:fixed;inset:0;z-index:20}
 #sheet[hidden]{display:none}
@@ -309,6 +318,9 @@ fieldset.fld>legend+*{clear:both}
   th,td{padding:4px;font-size:11px}
   .matrix td.zero{background:#eee!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .sec{color:#000}
+  .print-foot{display:block;margin-top:14px;font-size:10px;color:#444;text-align:center}
+  .name-btn,.col-btn{background:none!important;color:#000!important;padding:0!important;margin:0!important}
+  .name-btn svg,.col-btn svg{display:none}
 }
 </style>
 </head>
@@ -376,8 +388,13 @@ const I = {
   down: ic('<path d="M12 5v14M6 13l6 6 6-6"/>'),
   share: ic('<path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 002 2h10a2 2 0 002-2v-5"/>'),
   load: ic('<path d="M12 4v11M8 11l4 4 4-4M5 17v1a2 2 0 002 2h10a2 2 0 002-2v-1"/>'),
+  chat: ic('<path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1112 19.5a7.6 7.6 0 01-3.6-.9z"/><path d="M9 10.5h6M9 13.5h4"/>'),
+  phone: ic('<path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 005.7 5.7L16 13l4 1.5v3a2 2 0 01-2.2 2A16 16 0 014.5 6.2 2 2 0 016.5 4z"/>'),
   edit: '<svg class="i pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
 };
+
+/* المبرمج: يظهر في «عن التطبيق» وفي ذيل الكشف المطبوع */
+const DEV = { name: 'م. محمد سالم أديب سكر', phone: '0592939036', intl: '970592939036' };
 
 /* ============ أدوات ============ */
 const $ = s => document.querySelector(s);
@@ -626,22 +643,22 @@ function viewReport(){
   const left = ws.map(w => S.sheikhs.filter(s => st.pdays[s.id] > 0 && !st.cnt[s.id][w.id]).length);
   const outN = S.asg.filter(a => a.status === 'done' && a.date <= U && a.date >= S.trip.start && (a.by || a.who) === GUEST).length;
   const matrix = ws.length ? `<div class="tablewrap"><table class="matrix">
-    <thead><tr><th class="sticky">الشيخ</th>${ws.map(w => `<th><button class="linkish" data-act="workRep" data-w="${w.id}">${esc(w.name)}</button></th>`).join('')}<th>المجموع</th></tr></thead>
+    <thead><tr><th class="sticky">الشيخ</th>${ws.map(w => `<th><button class="col-btn" data-act="workRep" data-w="${w.id}">${esc(w.name)}${I.next}</button></th>`).join('')}<th>المجموع</th></tr></thead>
     <tbody>${S.sheikhs.map(s => {
       const eligible = st.pdays[s.id] > 0; let sum = 0;
       const cells = ws.map(w => { const v = st.cnt[s.id][w.id] || 0; sum += v;
         return !eligible ? '<td class="na">—</td>' : v ? `<td>${v}</td>` : '<td class="zero">0</td>'; }).join('');
-      return `<tr><th class="sticky"><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}</button></th>${cells}<td class="tot">${sum}</td></tr>`;
+      return `<tr><th class="sticky"><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button></th>${cells}<td class="tot">${sum}</td></tr>`;
     }).join('')}</tbody>
     <tfoot><tr><th class="sticky">لم يتولَّه بعد</th>${left.map(n => n ? `<td class="zero">${n}</td>` : `<td class="all" aria-label="تولّاه الجميع">${I.check}</td>`).join('')}<td></td></tr></tfoot></table></div>
-    <p class="hint">${ws.length > 3 ? 'اسحب الجدول جانباً لبقية الأعمال. ' : ''}الخانة الملوّنة: لم يتولّ هذا العمل بعد. اضغط اسم العمل لكشفه، واسم الشيخ لكشفه.</p>` : '<p class="muted">لا أعمال في هذا القسم.</p>';
+    <p class="hint">${ws.length > 3 ? 'اسحب الجدول جانباً لبقية الأعمال. ' : ''}الخانة الصفراء: لم يتولّ هذا العمل بعد. والأسماء الخضراء تُضغط: اسم العمل يفتح كشفه، واسم الشيخ يفتح كشفه.</p>` : '<p class="muted">لا أعمال في هذا القسم.</p>';
   const part = `<div class="tablewrap"><table class="part">
     <thead><tr><th class="sticky">الشيخ</th><th>حضر</th><th>أدّى</th><th>حصّته</th><th>المشاركة</th></tr></thead>
     <tbody>${S.sheikhs.map(s => {
       const sh = st.share[s.id], dn = st.done[s.id], pct = sh > 0 ? Math.round(dn / sh * 100) : null;
       const bar = pct === null ? '<span class="muted">—</span>'
         : `<div class="barw${pct < 70 ? ' low' : ''}"><i><b style="width:${Math.min(100, pct)}%"></b></i><span>${pct}%</span></div>`;
-      return `<tr><th class="sticky"><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}</button></th><td>${daysWord(st.pdays[s.id]).replace('يوم واحد','1').replace('يومان','2').replace(/ (أيام|يوماً)$/,'')}</td><td>${dn}</td><td>${r1(sh)}</td><td>${bar}</td></tr>`;
+      return `<tr><th class="sticky"><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button></th><td>${daysWord(st.pdays[s.id]).replace('يوم واحد','1').replace('يومان','2').replace(/ (أيام|يوماً)$/,'')}</td><td>${dn}</td><td>${r1(sh)}</td><td>${bar}</td></tr>`;
     }).join('')}</tbody></table></div>
     <p class="hint">«حصّته» نصيبه العادل من الأعمال المنجزة، محسوباً على الأيام التي حضرها وحدها؛ فمن التحق متأخراً أو عُذر لا يُحسب عليه ما فاته. 100% يعني أنه أدّى نصيبه تماماً.${outN ? ` وما أدّاه شيخٌ من خارج الجماعة (${worksWord(outN)}) لا يدخل في الحصص.` : ''}</p>`;
   return `<h2 class="print-title">كشف الأعمال حتى اليوم ${ui.repDay} — ${fmt(U)}</h2>
@@ -657,7 +674,8 @@ function viewReport(){
   <h2 class="sec print-title">${CATNAME[ui.repCat]}</h2>
   ${matrix}
   <h2 class="sec">المشاركة العامة</h2>
-  ${part}`;
+  ${part}
+  <p class="print-foot">رفيق الدعاة · برمجة وتطوير ${DEV.name} · للاستفسار <span dir="ltr">${DEV.phone}</span></p>`;
 }
 function workReport(wid){
   const w = work(wid), U = dateOf(ui.repDay), st = stats(U);
@@ -855,7 +873,13 @@ function viewSettings(){
       : `<p class="small muted">ثبّته على الشاشة الرئيسية ليُفتح كتطبيقٍ مستقلّ بلا شريط المتصفح، ويعمل دون إنترنت.</p>
     <button class="btn primary block" data-act="install">${I.load} تثبيت التطبيق</button>`}
     <button class="btn block" data-act="showGuide">طريقة الاستعمال</button></div>
-  <p class="hint" style="text-align:center">رفيق الدعاة · يعمل دون إنترنت</p>`;
+  <div class="panel about"><h2>عن التطبيق</h2>
+    <p class="small muted">رفيق الدعاة: برنامج تنظيم أعمال الخارجين في سبيل الله، يعمل دون إنترنت.</p>
+    <p class="dev">برمجة وتطوير <b>${DEV.name}</b></p>
+    <p class="small muted">للاستفسار عن التطبيق أو اقتراح تحسينٍ فيه:</p>
+    <div class="row-btns">
+      <a class="btn primary" href="https://wa.me/${DEV.intl}?text=${encodeURIComponent('السلام عليكم، أستفسر عن تطبيق رفيق الدعاة')}" target="_blank" rel="noopener">${I.chat} واتساب</a>
+      <a class="btn" href="tel:${DEV.phone}">${I.phone} <span dir="ltr">${DEV.phone}</span></a></div></div>`;
 }
 
 const VIEWS = { today: viewToday, report: viewReport, sheikhs: viewSheikhs, works: viewWorks, settings: viewSettings };
