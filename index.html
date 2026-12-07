@@ -155,6 +155,9 @@ h2 small,h3 small{font-weight:500;color:var(--muted);font-size:14px}
 .r-bot{display:flex;gap:6px;align-items:center}
 .who{flex:1;min-width:0;text-align:start;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who.unset{color:var(--accent);border-style:dashed;border-color:var(--accent);font-weight:500;background:transparent}
+/* المقترح: باهتٌ بإطارٍ متقطّع، يُعتمد بضغطة ✓ أو «اعتمد الاقتراحات» */
+.who.sug{border-style:dashed;background:transparent;color:var(--muted);font-weight:500}
+.who.sug small{font-size:12px;margin-inline-end:2px}
 .ic.ok[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--on)}
 .ic.no[aria-pressed=true]{background:var(--no);border-color:var(--no);color:var(--on)}
 .ic.sw[aria-pressed=true]{background:var(--sw);border-color:var(--sw);color:var(--on)}
@@ -338,6 +341,7 @@ a.btn{text-decoration:none;color:inherit}
 .hw-name{font-weight:600;flex:1;min-width:0}
 .hw-who{color:var(--muted);font-size:13.5px;text-align:end;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hw-who.none{color:var(--accent);font-style:normal}
+.hw-who.sug{opacity:.75}
 .people{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .people.away{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);flex-direction:column;align-items:flex-start}
 .people.away li{display:flex;align-items:center;gap:8px;color:var(--zero-ink)}
@@ -722,6 +726,23 @@ function rowAsg(ds, create){
   if (!a && create) { a = { id: uid(), date: ui.date, workId: ds.w, who: null, by: null, status: 'pending' }; S.asg.push(a); }
   return a;
 }
+/* المقترحون لأسطر اليوم الفارغة، متتابعين: كل اقتراحٍ يُحسب بعد احتساب ما قبله كأنه وُزّع،
+   فلا يُقترح شيخٌ واحد لكل الأعمال. هو نفسه ما يحفظه «اعتمد الاقتراحات»، ولا يُحفظ هنا شيء.
+   plan: رقم السطر في rows ← معرّف الشيخ المقترح. */
+function planFor(d){
+  const rows = rowsFor(d), plan = new Map(), tmp = [];
+  let blocked = 0;
+  rows.forEach(({ w, a }, i) => {
+    if (a && (a.who || a.status === 'missed')) return;
+    const top = rank(w.id, d, a?.id).find(x => x.present);
+    if (!top) { blocked++; return; }
+    plan.set(i, top.s.id);
+    const v = { id: `~plan${i}`, date: d, workId: w.id, who: top.s.id, by: null, status: 'pending' };
+    S.asg.push(v); tmp.push(v);
+  });
+  if (tmp.length) S.asg = S.asg.filter(x => !tmp.includes(x));
+  return { rows, plan, blocked };
+}
 
 /* ترتيب المرشحين لعمل في يوم: من لم يبلغ نصيبه من أعمال اليوم، ثم الأقل تولّياً لهذا العمل،
    ثم الأخف حِملاً اليوم، ثم الأقل نصيباً عموماً، ثم الأبعد عهداً بالعمل */
@@ -830,9 +851,17 @@ const ORDF = ['', 'الأولى', 'الثانية', 'الثالثة', 'الرا�
 const nthWord = n => `المرة ${ORDF[n] || n}`;
 // زرّ «مرة أخرى» على السطر للآداب والأصول وحدها، لئلا تزدحم الشاشة؛ وباقي الأعمال من نافذة اختيار الشيخ
 const repeatable = w => w.cat !== 'daily' || /^آداب/.test(w.name);
-function rowHTML({ w, a, nth, of }){
+/* زرّ الشيخ: اسمه، أو المقترح باهتاً (وضغطة ✓ تعتمده)، أو «اختر الشيخ» إن لم يحضر أحد */
+function whoBtn(a, ids, sug){
+  const who = a?.who;
+  if (who) return `<button class="who" data-act="pickWho" ${ids}>${who === GUEST ? esc(a.guest || 'ضيف من خارج الجماعة') : esc(nm(who))}</button>`;
+  if (sug && a?.status !== 'missed') return `<button class="who sug" data-act="pickWho" ${ids} data-sug="${sug}" aria-label="المقترح: ${esc(nm(sug))}، اضغط لاختيار غيره"><small>مقترح:</small> ${esc(nm(sug))}</button>`;
+  return `<button class="who unset" data-act="pickWho" ${ids}>اختر الشيخ</button>`;
+}
+function rowHTML({ w, a, nth, of, sug }){
   const who = a?.who, by = a?.by, st = a?.status || 'pending';
   const ids = `data-w="${w.id}"${a ? ` data-a="${a.id}"` : ''}`;
+  const sugA = !who && sug ? ` data-sug="${sug}"` : '';
   let cls = 'row', note = '', noteCls = '';
   if (st === 'done') cls += ' is-done'; else if (st === 'missed') cls += ' is-miss';
   if (by) { note = `أعطاه ${nm(by, a)} بدلاً من ${nm(who, a)}`; noteCls = 'sw'; }
@@ -845,8 +874,8 @@ function rowHTML({ w, a, nth, of }){
   return `<li class="${cls}">
     <div class="r-top"><span class="wname">${esc(w.name)}</span>${readingOf(w) ? `<button class="rd-btn" data-act="openReading" data-w="${w.id}" aria-label="مادة ${esc(w.name)} المقروءة">${I.book}</button>` : ''}${w.cat !== 'daily' ? `<span class="tag">${CATSHORT[w.cat]}</span>` : ''}${nth > 1 ? `<span class="tag nth">${nthWord(nth)}</span>` : ''}${who === GUEST ? '<span class="tag">من خارج الجماعة</span>' : ''}${warn}${mark}${who && nth === of && repeatable(w) ? `<button class="again" data-act="again" data-w="${w.id}" aria-label="إعطاء «${esc(w.name)}» مرة أخرى اليوم">${I.plus}مرة أخرى</button>` : ''}</div>
     <div class="r-bot">
-      <button class="who${who ? '' : ' unset'}" data-act="pickWho" ${ids}>${who === GUEST ? esc(a.guest || 'ضيف من خارج الجماعة') : who ? esc(nm(who)) : 'اختر الشيخ'}</button>
-      <button class="ic ok" data-act="setDone" ${ids} aria-pressed="${st === 'done' && !by}" aria-label="أنجزه">${I.check}</button>
+      ${whoBtn(a, ids, sug)}
+      <button class="ic ok" data-act="setDone" ${ids}${sugA} aria-pressed="${st === 'done' && !by}" aria-label="أنجزه">${I.check}</button>
       <button class="ic sw" data-act="pickBy" ${ids} aria-pressed="${!!by}" aria-label="أعطاه غيره">${I.swap}</button>
       <button class="ic no" data-act="setMiss" ${ids} aria-pressed="${st === 'missed'}" aria-label="لم يُنجز">${I.x}</button>
     </div>
@@ -854,16 +883,17 @@ function rowHTML({ w, a, nth, of }){
   </li>`;
 }
 /* خانةٌ في بطاقة الفريق: اسمٌ وأزرارُه، بلا رأس */
-function slotHTML({ w, a }){
+function slotHTML({ w, a, sug }){
   const who = a?.who, by = a?.by, st = a?.status || 'pending';
   const ids = `data-w="${w.id}"${a ? ` data-a="${a.id}"` : ''}`;
+  const sugA = !who && sug ? ` data-sug="${sug}"` : '';
   const note = by ? `قام بها ${nm(by, a)} بدلاً من ${nm(who, a)}` : st === 'missed' && !who ? 'خانةٌ لم يقم بها أحد' : '';
   const s = who && sheikh(who);
   const warn = s && !presentOn(s, ui.date) ? `<span class="warn-t">${esc(absenceReason(s, ui.date))}</span>` : '';
   return `<div class="t-slot${st === 'done' ? ' is-done' : st === 'missed' ? ' is-miss' : ''}">
     <div class="r-bot">
-      <button class="who${who ? '' : ' unset'}" data-act="pickWho" ${ids}>${who === GUEST ? esc(a.guest || 'ضيف من خارج الجماعة') : who ? esc(nm(who)) : 'اختر الشيخ'}</button>
-      <button class="ic ok" data-act="setDone" ${ids} aria-pressed="${st === 'done' && !by}" aria-label="قام بها">${I.check}</button>
+      ${whoBtn(a, ids, sug)}
+      <button class="ic ok" data-act="setDone" ${ids}${sugA} aria-pressed="${st === 'done' && !by}" aria-label="قام بها">${I.check}</button>
       <button class="ic sw" data-act="pickBy" ${ids} aria-pressed="${!!by}" aria-label="قام بها غيره">${I.swap}</button>
       <button class="ic no" data-act="setMiss" ${ids} aria-pressed="${st === 'missed'}" aria-label="لم يقم بها">${I.x}</button>
     </div>${warn || note ? `<div class="note${by ? ' sw' : note ? ' no' : ''}">${warn}${esc(note)}</div>` : ''}</div>`;
@@ -969,9 +999,10 @@ function viewHome(){
     <button class="guide-link" data-act="goTab" data-tab="guide">${I.help}<span><b>دليل الاستخدام</b><small>كيف تبدأ، وما يلزم كل يوم</small></span>${I.next}</button>
     ${devFoot()}`;
 
-  const rows = rowsFor(t), doneN = rows.filter(r => r.a?.status === 'done').length;
+  const { rows, plan } = planFor(t), doneN = rows.filter(r => r.a?.status === 'done').length;
+  for (const [i, sid] of plan) rows[i].sug = sid;
   const whoName = a => { const p = a?.by || a?.who; return p === GUEST ? (a.guest || 'ضيف') : p ? nm(p) : ''; };
-  const list = rows.map(({ w, a }, i) => {
+  const list = rows.map(({ w, a, sug }, i) => {
     // الفريق سطرٌ واحد بأسمائه
     if (w.team) {
       if (rows[i - 1]?.w.id === w.id) return '';
@@ -986,7 +1017,7 @@ function viewHome(){
     const icon = { sw: I.swap, ok: I.check, no: I.x, pd: '' }[k];
     const label = { sw: 'استُبدل', ok: 'أُنجز', no: 'لم يُنجز', pd: 'لم يُعلَّم' }[k];
     return `<li class="hw ${k}"><span class="hw-st" title="${label}" aria-label="${label}">${icon}</span>
-      <span class="hw-name">${esc(w.name)}</span><span class="hw-who${who ? '' : ' none'}">${who ? esc(who === GUEST ? (a.guest || 'من خارج الجماعة') : nm(who)) : 'لم يُعيَّن'}</span></li>`;
+      <span class="hw-name">${esc(w.name)}</span><span class="hw-who${who ? '' : sug ? ' sug' : ' none'}">${who ? esc(who === GUEST ? (a.guest || 'من خارج الجماعة') : nm(who)) : sug && st !== 'missed' ? `مقترح: ${esc(nm(sug))}` : 'لم يُعيَّن'}</span></li>`;
   }).join('');
   const pres = S.sheikhs.filter(s => presentOn(s, t)), away = S.sheikhs.filter(s => !presentOn(s, t));
   return `${storageBanner()}${hero}
@@ -1016,7 +1047,8 @@ function viewToday(){
   const d = ui.date, n = dayNo(d);
   const pres = S.sheikhs.filter(s => presentOn(s, d));
   const away = S.sheikhs.filter(s => !presentOn(s, d));
-  const rows = rowsFor(d);
+  const { rows, plan } = planFor(d);
+  for (const [i, sid] of plan) rows[i].sug = sid;
   const doneN = rows.filter(r => r.a?.status === 'done').length;
   const isToday = d === todayStr();
   const banner = backupBanner(), storageWarn = storageBanner();
@@ -1034,7 +1066,7 @@ function viewToday(){
     ${away.map(s => `<span class="chip warn">${esc(s.name)}: ${esc(absenceReason(s, d))}</span>`).join('')}</div>
   ${yBanner}${banner}${firstHint()}
   <div class="tools noprint">
-    <button class="btn" data-act="fillAll">${I.magic} وزّع الفارغ</button>
+    ${plan.size ? `<button class="btn" data-act="fillAll">${I.magic} اعتمد الكل <span class="cnt">${plan.size}</span></button>` : ''}
     <button class="btn" data-act="addWork">${I.plus} إضافة عمل</button>
     ${toMark ? `<button class="btn ok-btn" data-act="markAllDone">${I.check} علّم الباقي منجزاً <span class="cnt">${toMark}</span></button>` : ''}
   </div>
@@ -1212,7 +1244,7 @@ function addNames(text){
 const countSheikhs = n => n === 1 ? 'شيخ واحد' : n === 2 ? 'شيخان' : n <= 10 ? `${n} مشايخ` : `${n} شيخاً`;
 function showGuide(){
   openSheet('طريقة الاستعمال كل يوم', `<ol class="guide">
-    <li><span class="ic">${I.magic}</span><p><b>«وزّع الفارغ»</b> في شاشة اليوم يقترح لكل عمل شيخاً لم يتولّه بعد. ولتغيير أحدهم اضغط اسمه.</p></li>
+    <li><span class="ic">${I.magic}</span><p>في كل عملٍ فارغ يظهر <b>«مقترح: فلان»</b>؛ اضغط ${I.check} فيُعتمد ويُعلَّم منجزاً، أو <b>«اعتمد الكل»</b> لتوزيعها كلها مرة واحدة. ولتغيير أحدهم اضغط اسمه.</p></li>
     <li class="key"><span class="ic ok" aria-pressed="true">${I.check}</span><p><b>بعد أن يُؤدّى العمل اضغط هذا الزر بجانبه.</b><br>هو أهمّ زر في البرنامج: الكشف لا يحسب العمل للشيخ إلا إذا ضُغط.</p></li>
     <li><span class="ic sw" aria-pressed="true">${I.swap}</span><p>إن أعطاه شيخ آخر بدلاً منه اضغط هذا الزر واختر من أعطاه.</p></li>
     <li><span class="ic no" aria-pressed="true">${I.x}</span><p>إن لم يُؤدَّ العمل اضغط هذا الزر.</p></li>
@@ -1460,7 +1492,7 @@ const GUIDE = [
     <li>من التحق متأخراً أو رجع قبل الجماعة: اضغط اسمه واختر «مدة خاصة»؛ فلا يُوزَّع عليه خارجها.</li>
     <li>قائمة الأعمال جاهزة؛ ويمكن تعديلها من <b>الأعمال</b>.</li></ol>`],
   ['كل يوم: التوزيع والتعليم', `<ol>
-    <li>افتح <b>اليوم</b>. اضغط <b>«وزّع الفارغ»</b> فيقترح لكل عمل شيخاً حاضراً لم يتولّه بعد، أو من تولّاه أقلّ من غيره.</li>
+    <li>افتح <b>اليوم</b>. في كل عملٍ فارغ يظهر <b>«مقترح: فلان»</b>: شيخٌ حاضر لم يتولّه بعد، أو من تولّاه أقلّ من غيره، ولا يُقترح واحدٌ لأعمالٍ كثيرة. اضغط <b>«اعتمد الكل»</b> لتوزيعها كلها، أو اضغط اسم المقترح لتختار غيره.</li>
     <li>لتغيير أحدهم اضغط اسمه واختر غيره.</li>
     <li><b>بعد أن يُؤدّى العمل اضغط ${I.check} بجانبه.</b> هذا أهمّ زر في التطبيق: الكشف لا يحسب إلا ما عُلِّم.</li>
     <li>إن أُدّيت الأعمال كلها كما وُزّعت فاضغط <b>«علّم الباقي منجزاً»</b> مرة واحدة.</li>
@@ -2115,6 +2147,8 @@ const A = {
   },
   setDone(ds){
     const a = rowAsg(ds, true);
+    // سطرٌ فارغ عليه مقترح: ✓ تعتمده وتعلّمه منجزاً معاً
+    if (!a.who && ds.sug && sheikh(ds.sug)) a.who = ds.sug;
     if (!a.who) { commit(); return toast('اختر الشيخ أولاً'); }
     const was = dayComplete(ui.date);
     if (a.status === 'done' && !a.by) { a.status = 'pending'; return commit(); }
@@ -2169,16 +2203,13 @@ const A = {
     commit();
   },
   removeRow(ds){ S.asg = S.asg.filter(a => a.id !== ds.a); closeSheet(); commit(); },
+  /* «اعتمد الاقتراحات»: يحفظ المقترحين الظاهرين في الأسطر الفارغة كما هم */
   fillAll(){
-    let c = 0, none = false;
-    for (const { w, a } of rowsFor(ui.date)) {
-      if (a && (a.who || a.status === 'missed')) continue;
-      const top = rank(w.id, ui.date, a?.id).find(x => x.present);
-      if (!top) { none = true; break; }
-      const r = a || rowAsg({ w: w.id }, true); r.who = top.s.id; c++;
-    }
+    const { rows, plan, blocked } = planFor(ui.date);
+    for (const [i, sid] of plan) { const { w, a } = rows[i]; (a || rowAsg({ w: w.id }, true)).who = sid; }
+    const c = plan.size;
     commit();
-    toast(none ? 'لا أحد حاضر في هذا اليوم' : c ? `وُزِّع ${c === 1 ? 'عمل واحد' : c === 2 ? 'عملان' : c + ' أعمال'} على الأقل تولّياً` : 'كل الأعمال موزّعة');
+    toast(c ? `اعتُمد المقترَح في ${c === 1 ? 'عملٍ واحد' : c === 2 ? 'عملين' : c <= 10 ? c + ' أعمال' : c + ' عملاً'}` : blocked ? 'لا أحد حاضر في هذا اليوم' : 'كل الأعمال موزّعة');
   },
   addWork(){
     const counts = {}, today = {};
@@ -2384,6 +2415,9 @@ const CH = {
 function openPicker(ds, mode){
   const a = rowAsg(ds, false), w = work(ds.w), d = ui.date;
   const list = rank(w.id, d, a?.id).filter(x => !(mode === 'by' && x.s.id === a.who));
+  // المقترح الظاهر في السطر يتصدّر القائمة، لئلا يختلف عمّا رآه المستخدم
+  const si = ds.sug ? list.findIndex(x => x.s.id === ds.sug && x.present) : -1;
+  if (si > 0) list.unshift(...list.splice(si, 1));
   let suggested = false;
   const items = list.map(x => {
     // في الفريق: من أخذ خانةً اليوم لا يأخذ أخرى
