@@ -159,6 +159,13 @@ thead th{font-size:12.5px;font-weight:600;vertical-align:bottom;color:var(--mute
 .dline span{white-space:nowrap}
 .log{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .log li{background:var(--bg);border-radius:10px;padding:7px 12px;font-size:14px}
+.guide{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.guide li{display:flex;gap:12px;align-items:flex-start;padding:8px 10px;border-radius:12px}
+.guide li.key{background:var(--accent-soft);outline:2px solid var(--ok)}
+.guide p{margin:0;font-size:15px;line-height:1.6}
+.guide .ic{pointer-events:none}
+.hint-box{display:flex;gap:10px;align-items:center;background:var(--accent-soft);color:var(--ink);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px;line-height:1.6}
+.hint-box .ic{pointer-events:none}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{background:var(--bg);border-radius:12px;padding:8px 10px}
 .stat b{display:block;font-size:20px}
@@ -434,7 +441,19 @@ function openSheet(title, body){
 }
 function hideSheet(){ sheetOpen = false; $('#sheet').hidden = true; document.body.classList.remove('locked'); }
 function closeSheet(){ if (!sheetOpen) return; if (history.state?.sheet) history.back(); else hideSheet(); }
-addEventListener('popstate', () => { if (sheetOpen) hideSheet(); });
+/* أسماءٌ كُتبت في نافذة الإضافة ولم يُضغط «إضافة» */
+const NAMES_Q = 'كتبتَ أسماءً ولم تُضِفها بعد.\nهل أضيفها الآن؟';
+function namesPending(){ const t = $('#names'); return !!(sheetOpen && t && t.value.trim()); }
+addEventListener('popstate', () => {
+  if (!sheetOpen) return;
+  let guide = false;
+  if (namesPending() && confirm(NAMES_Q)) {
+    const first = !S.sheikhs.length, n = addNames($('#names').value);
+    if (n) { save(); toast(`أُضيف ${countSheikhs(n)}`); if (first && !S.guideSeen) { guide = true; ui.tab = 'today'; } }
+  }
+  hideSheet(); render();
+  if (guide) showGuide();
+});
 
 function render(){
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === ui.tab ? 'page' : 'false'));
@@ -462,6 +481,11 @@ function rowHTML({ w, a }){
     ${note ? `<div class="note ${noteCls}">${esc(note)}</div>` : ''}
   </li>`;
 }
+/* يبقى ظاهراً حتى يُعلَّم أول عمل منجزاً */
+function firstHint(){
+  if (S.asg.some(a => a.status === 'done')) return '';
+  return `<div class="hint-box noprint"><span class="ic ok" aria-pressed="true">${I.check}</span><span>بعد أن يُؤدّى العمل اضغط <b>✓</b> بجانبه؛ فالكشف لا يحسب إلا ما عُلِّم. <button class="linkish" data-act="showGuide">طريقة الاستعمال</button></span></div>`;
+}
 function viewToday(){
   if (!S.sheikhs.length) return `<div class="empty">
     <h2>ابدأ بأسماء الخارجين</h2>
@@ -486,7 +510,7 @@ function viewToday(){
   </div>
   <div class="meta"><span>الحاضرون <b>${pres.length}</b> من ${S.sheikhs.length}</span><span>أُنجز <b>${doneN}</b> من ${rows.length}</span>
     ${away.map(s => `<span class="chip warn">${esc(s.name)}: ${esc(absenceReason(s, d))}</span>`).join('')}</div>
-  ${banner}
+  ${banner}${firstHint()}
   <div class="tools noprint">
     <button class="btn" data-act="fillAll">${I.magic} وزّع الفارغ</button>
     <button class="btn" data-act="addWork">${I.plus} إضافة عمل</button>
@@ -606,6 +630,23 @@ function addSheikhsSheet(){
     <div class="sheet-actions"><button class="btn primary" data-act="saveNames">إضافة</button></div>`);
   setTimeout(() => $('#names')?.focus(), 250);
 }
+function addNames(text){
+  const have = new Set(S.sheikhs.map(s => s.name)); let n = 0;
+  for (const name of text.split(/\n|،|,/).map(x => x.trim()).filter(Boolean))
+    if (!have.has(name)) { S.sheikhs.push({ id: uid(), name, from: null, to: null, excuses: [] }); have.add(name); n++; }
+  return n;
+}
+const countSheikhs = n => n === 1 ? 'شيخ واحد' : n === 2 ? 'شيخان' : n <= 10 ? `${n} مشايخ` : `${n} شيخاً`;
+function showGuide(){
+  openSheet('طريقة الاستعمال كل يوم', `<ol class="guide">
+    <li><span class="ic">${I.magic}</span><p><b>«وزّع الفارغ»</b> في شاشة اليوم يقترح لكل عمل شيخاً لم يتولّه بعد. ولتغيير أحدهم اضغط اسمه.</p></li>
+    <li class="key"><span class="ic ok" aria-pressed="true">${I.check}</span><p><b>بعد أن يُؤدّى العمل اضغط هذا الزر بجانبه.</b><br>هو أهمّ زر في البرنامج: الكشف لا يحسب العمل للشيخ إلا إذا ضُغط.</p></li>
+    <li><span class="ic sw" aria-pressed="true">${I.swap}</span><p>إن أعطاه شيخ آخر بدلاً منه اضغط هذا الزر واختر من أعطاه.</p></li>
+    <li><span class="ic no" aria-pressed="true">${I.x}</span><p>إن لم يُؤدَّ العمل اضغط هذا الزر.</p></li>
+    <li><span class="ic">${I.share}</span><p>احفظ نسخة احتياطية كل يوم أو يومين من <b>الإعدادات</b>.</p></li>
+  </ol>
+  <div class="sheet-actions"><button class="btn primary" data-act="guideOk">فهمت</button></div>`);
+}
 function excTxt(e){ return `${fmtS(e.from)}${e.to !== e.from ? ' – ' + fmtS(e.to) : ''} (${daysWord(diffDays(e.from, e.to) + 1)})${e.note ? ' · ' + e.note : ''}`; }
 function sheikhSheet(){
   const d = ui.draft, custom = !!(d.from || d.to);
@@ -695,6 +736,7 @@ function viewSettings(){
   <div class="panel"><h2>خروج جديد</h2>
     <p class="small muted">يمسح المشايخ والتوزيع كله، ويُبقي قائمة الأعمال. احفظ نسخة قبله.</p>
     <button class="btn danger block" data-act="newTrip">بدء خروج جديد</button></div>
+  <button class="btn block" data-act="showGuide">طريقة الاستعمال</button>
   <p class="hint" style="text-align:center">رفيق الدعاة · يعمل دون إنترنت</p>`;
 }
 
@@ -722,7 +764,10 @@ const LIVE = {
 /* ============ الأفعال ============ */
 const A = {
   goTab(ds){ ui.tab = ds.tab; if (sheetOpen) closeSheet(); render(); scrollTo(0, 0); },
-  closeSheet(){ closeSheet(); },
+  closeSheet(){
+    if (namesPending() && confirm(NAMES_Q)) return A.saveNames();
+    closeSheet();
+  },
   prevDay(){ if (dayNo(ui.date) > 1) { ui.date = addDays(ui.date, -1); render(); } },
   nextDay(){ if (dayNo(ui.date) < S.trip.days) { ui.date = addDays(ui.date, 1); render(); } },
   goToday(){ ui.date = clampDate(todayStr()); render(); },
@@ -785,13 +830,15 @@ const A = {
   /* المشايخ */
   addSheikhs(){ if (ui.tab !== 'sheikhs') { ui.tab = 'sheikhs'; render(); } addSheikhsSheet(); },
   saveNames(){
-    const have = new Set(S.sheikhs.map(s => s.name));
-    const names = $('#names').value.split(/\n|،|,/).map(x => x.trim()).filter(Boolean);
-    let n = 0;
-    for (const name of names) if (!have.has(name)) { S.sheikhs.push({ id: uid(), name, from: null, to: null, excuses: [] }); have.add(name); n++; }
+    const first = !S.sheikhs.length, n = addNames($('#names').value);
     if (!n) return toast('لم يُكتب اسم جديد');
-    closeSheet(); commit(); toast(`أُضيف ${n === 1 ? 'شيخ واحد' : n === 2 ? 'شيخان' : n + ' مشايخ'}`);
+    toast(`أُضيف ${countSheikhs(n)}`);
+    // أول إضافة: تبقى النافذة مفتوحة وتتحوّل إلى الإرشاد، والشاشة خلفها شاشةُ اليوم
+    if (first && !S.guideSeen) { ui.tab = 'today'; commit(); showGuide(); }
+    else { closeSheet(); commit(); }
   },
+  showGuide(){ showGuide(); },
+  guideOk(){ S.guideSeen = true; save(); closeSheet(); },
   editSheikh(ds){ ui.draft = JSON.parse(JSON.stringify(sheikh(ds.sid))); ui.draft.excuses ||= []; sheikhSheet(); },
   addExc(){
     readSheikhForm();
