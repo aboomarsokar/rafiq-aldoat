@@ -184,6 +184,18 @@ h2 small,h3 small{font-weight:500;color:var(--muted);font-size:14px}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(20,30,25,.12)}
 
 .rep-ctl{display:grid;gap:8px;margin-bottom:12px}
+/* قائمة اختيار بشكل بطاقة: القائمة الأصلية شفافةٌ فوقها كلِّها، فيفتحها الضغط في أيّ موضع */
+.pick-sel{position:relative;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;cursor:pointer;transition:border-color .15s,background-color .15s}
+.pick-sel:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.pick-sel:active{background:color-mix(in srgb,var(--accent) 5%,var(--card))}
+.ps-ic{width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.ps-ic svg.i{width:20px;height:20px}
+.ps-txt{flex:1;min-width:0;display:grid;line-height:1.35}
+.ps-txt small{font-size:12px;color:var(--muted)}
+.ps-txt b{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.ps-txt b.ps-ph{font-weight:500;color:var(--accent)}
+.pick-sel > svg.i{width:18px;height:18px;color:var(--muted);flex:none}
+.pick-sel select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0}
 select,input:not([type=radio]):not([type=checkbox]),textarea{width:100%;min-height:44px;border-radius:11px;border:1px solid var(--line);background:var(--card);padding:8px 12px}
 textarea{min-height:140px;resize:vertical;line-height:1.7}
 
@@ -379,21 +391,37 @@ a.btn{text-decoration:none;color:inherit}
 @keyframes cta-bob{0%,100%{transform:translateY(-2px)}50%{transform:translateY(2px)}}
 
 .print-title{display:none}
-@page{size:A4 landscape;margin:10mm}
+/* الطباعة: ورقةٌ طوليّة (تُقرأ على الهاتف دون تدوير)، والجداول بعرض الورقة تماماً
+   (table-layout:fixed) فلا يُقصّ منها عمود؛ وإن كثرت الأعمال صارت عناوينها رأسيّة. */
+@page{size:A4 portrait;margin:12mm 10mm}
 @media print{
-  .top,.tabs,.noprint,#sheet,#toast{display:none!important}
+  .top,.tabs,.noprint,#sheet,#toast,.hint.scr{display:none!important}
   /* :not([data-print]) يرفع الأولوية فوق قواعد المظهر الداكن: الورقة بيضاء دائماً */
-  :root:not([data-print]){--bg:#fff;--card:#fff;--ink:#111;--muted:#444;--line:#bbb;--accent:#2e6a4d;--accent-soft:#e2eee6;--zero:#eee;--zero-ink:#111;--shadow:none;color-scheme:light}
-  body{padding:0;font-size:12px}
+  :root:not([data-print]){--bg:#fff;--card:#fff;--ink:#111;--muted:#444;--line:#bbb;--accent:#2e6a4d;--accent-soft:#e2eee6;--zero:#eee;--zero-ink:#111;--sw:#9a650f;--shadow:none;color-scheme:light}
+  body{padding:0;font-size:12px;background:#fff}
   main{max-width:none;padding:0}
-  .print-title{display:block;margin:0 0 8px}
-  .tablewrap{overflow:visible;border:0}
-  .sticky{position:static}
-  th,td{padding:4px;font-size:11px}
+  .print-title{display:block;margin:0 0 6px}
+  h2.print-title:first-child{font-size:18px}
+  .print-sub{display:block;font-size:11px;color:#444;margin:-2px 0 10px}
+  .sec{color:#000;font-size:15px;margin:16px 0 6px;break-after:avoid}
+  .tablewrap{overflow:visible;border:1px solid #bbb;border-radius:0}
+  table{table-layout:fixed;width:100%}
+  tr{break-inside:avoid}
+  thead{display:table-header-group}
+  th,td{padding:4px 3px;font-size:11px}
+  .sticky{position:static;min-width:0;width:24%;white-space:normal;word-break:break-word}
+  .matrix thead th{min-width:0;max-width:none;vertical-align:bottom}
+  .matrix .tot{width:9%}
+  .matrix.many thead th:not(.sticky):not(.tot){writing-mode:vertical-rl;height:110px;text-align:start;vertical-align:bottom}
+  .matrix.many .col-btn{writing-mode:vertical-rl;display:inline-block!important}
   .matrix td.zero{background:#eee!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .sec{color:#000}
+  .part .sticky{width:30%}
+  .part th:last-child{width:30%}
+  .barw{min-width:0}
+  .barw i,.barw i b{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .hint{font-size:10px;color:#444}
   .print-foot{display:block;margin-top:14px;font-size:10px;color:#444;text-align:center}
-  .name-btn,.col-btn{background:none!important;color:#000!important;padding:0!important;margin:0!important}
+  .name-btn,.col-btn{background:none!important;color:#000!important;padding:0!important;margin:0!important;display:inline!important;font-weight:600}
   .name-btn svg,.col-btn svg{display:none}
 }
 </style>
@@ -466,6 +494,9 @@ const I = {
   load: ic('<path d="M12 4v11M8 11l4 4 4-4M5 17v1a2 2 0 002 2h10a2 2 0 002-2v-1"/>'),
   chat: ic('<path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1112 19.5a7.6 7.6 0 01-3.6-.9z"/><path d="M9 10.5h6M9 13.5h4"/>'),
   phone: ic('<path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 005.7 5.7L16 13l4 1.5v3a2 2 0 01-2.2 2A16 16 0 014.5 6.2 2 2 0 016.5 4z"/>'),
+  cal: ic('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
+  list: ic('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>'),
+  chev: ic('<path d="M6 9l6 6 6-6"/>'),
   book: ic('<path d="M4 5.5A1.5 1.5 0 015.5 4H11v16H5.5A1.5 1.5 0 014 18.5zM20 5.5A1.5 1.5 0 0018.5 4H13v16h5.5a1.5 1.5 0 001.5-1.5z"/>'),
   sun: ic('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>'),
   moon: ic('<path d="M19.5 14.5A8 8 0 019.5 4.5a8 8 0 1010 10z"/>'),
@@ -608,12 +639,23 @@ function commit(){
   save(); render();
 }
 let toastTimer;
-function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); }
+/* خط Plex يجعل «تى/فى/قى» المتوسطة حرفاً مركّباً يُقرأ «حق» بدل «حتى» و«ومق» بدل «ومتى».
+   وصلةٌ صفريّة (ZWJ) قبل الياء تمنع التركيب وتُبقي الاتصال. تُوضع في النصّ المعروض وحده،
+   لا في قيم الحقول ولا في مربّعات الكتابة، فلا تدخل في الأسماء المحفوظة. */
+const LIG = /([بتثجحخسشصضطظعغفقكلمنهيئـ])ى/g;
+const ligText = s => String(s).replace(LIG, '$1‍ى');
+function fixLig(root){
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());)
+    if (n.nodeValue.includes('ى') && n.parentNode.nodeName !== 'TEXTAREA') n.nodeValue = ligText(n.nodeValue);
+}
+function toast(msg){ const t = $('#toast'); t.textContent = ligText(msg); t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); }
 
 let sheetOpen = false;
 function openSheet(title, body){
-  $('#sheet-title').textContent = title;
+  $('#sheet-title').textContent = ligText(title);
   $('#sheet-body').innerHTML = body;
+  fixLig($('#sheet-body'));
   if (!sheetOpen) {
     sheetOpen = true; $('#sheet').hidden = false; document.body.classList.add('locked');
     history.pushState({ sheet: 1 }, '');
@@ -638,6 +680,7 @@ addEventListener('popstate', () => {
 function render(){
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === ui.tab ? 'page' : 'false'));
   $('#view').innerHTML = VIEWS[ui.tab]();
+  fixLig($('#view'));
 }
 
 /* ---------- اليوم ---------- */
@@ -783,7 +826,7 @@ function viewReport(){
   // كم شيخاً حاضراً لم يتولّ كل عمل بعد: هذا ما يبقى ليتدرّب الجميع على كل عمل
   const left = ws.map(w => S.sheikhs.filter(s => st.pdays[s.id] > 0 && !st.cnt[s.id][w.id]).length);
   const outN = S.asg.filter(a => a.status === 'done' && a.date <= U && a.date >= S.trip.start && (a.by || a.who) === GUEST).length;
-  const matrix = ws.length ? `<div class="tablewrap"><table class="matrix">
+  const matrix = ws.length ? `<div class="tablewrap"><table class="matrix${ws.length > 8 ? ' many' : ''}">
     <thead><tr><th class="sticky">الشيخ</th>${ws.map(w => `<th><button class="col-btn" data-act="workRep" data-w="${w.id}">${esc(w.name)}${I.next}</button></th>`).join('')}<th class="tot">المجموع</th></tr></thead>
     <tbody>${S.sheikhs.map(s => {
       const eligible = st.pdays[s.id] > 0; let sum = 0;
@@ -792,7 +835,7 @@ function viewReport(){
       return `<tr><th class="sticky"><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button></th>${cells}<td class="tot">${sum}</td></tr>`;
     }).join('')}</tbody>
     <tfoot><tr><th class="sticky">لم يتولَّه بعد</th>${left.map(n => n ? `<td class="zero">${n}</td>` : `<td class="all" aria-label="تولّاه الجميع">${I.check}</td>`).join('')}<td class="tot"></td></tr></tfoot></table></div>
-    <p class="hint">${ws.length > 3 ? 'اسحب الجدول جانباً لبقية الأعمال. ' : ''}الخانة الصفراء: لم يتولّ هذا العمل بعد. والأسماء الخضراء تُضغط: اسم العمل يفتح كشفه، واسم الشيخ يفتح كشفه.</p>` : '<p class="muted">لا أعمال في هذا القسم.</p>';
+    <p class="hint scr">${ws.length > 3 ? 'اسحب الجدول جانباً لبقية الأعمال. ' : ''}الخانة الصفراء: لم يتولّ هذا العمل بعد. والأسماء الخضراء تُضغط: اسم العمل يفتح كشفه، واسم الشيخ يفتح كشفه.</p>` : '<p class="muted">لا أعمال في هذا القسم.</p>';
   const part = `<div class="tablewrap"><table class="part">
     <thead><tr><th class="sticky">الشيخ</th><th>حضر</th><th>أدّى</th><th>حصّته</th><th>المشاركة</th></tr></thead>
     <tbody>${S.sheikhs.map(s => {
@@ -802,14 +845,19 @@ function viewReport(){
       return `<tr><th class="sticky"><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button></th><td>${daysWord(st.pdays[s.id]).replace('يوم واحد','1').replace('يومان','2').replace(/ (أيام|يوماً)$/,'')}</td><td>${dn}</td><td>${r1(sh)}</td><td>${bar}</td></tr>`;
     }).join('')}</tbody></table></div>
     <p class="hint">«حصّته» نصيبه العادل من الأعمال المنجزة، محسوباً على الأيام التي حضرها وحدها؛ فمن التحق متأخراً أو عُذر لا يُحسب عليه ما فاته. 100% يعني أنه أدّى نصيبه تماماً.${outN ? ` وما أدّاه شيخٌ من خارج الجماعة (${worksWord(outN)}) لا يدخل في الحصص.` : ''}</p>`;
-  return `<h2 class="print-title">كشف الأعمال حتى اليوم ${ui.repDay} — ${fmt(U)}</h2>
+  return `<h2 class="print-title">كشف الأعمال حتى اليوم ${ui.repDay} من ${S.trip.days} — ${wday(U)} ${fmt(U)}</h2>
+  <p class="print-title print-sub">${S.trip.name.trim() ? esc(S.trip.name.trim()) + ' · ' : ''}بدأ الخروج ${fmt(S.trip.start)} · طُبع ${fmt(todayStr())}</p>
   <div class="bar noprint"><h2>الكشف</h2><button class="btn" data-act="print">${I.print} طباعة</button></div>
   <div class="rep-ctl noprint">
-    <select data-change="repDay" aria-label="حتى اليوم">${opts}</select>
-    <select data-change="workRepPick" aria-label="كشف عمل معيّن">
-      <option value="">كشف عمل معيّن: من أدّاه ومتى…</option>
+    <label class="pick-sel"><span class="ps-ic">${I.cal}</span>
+      <span class="ps-txt"><small>الكشف حتى</small><b>اليوم ${ui.repDay} من ${S.trip.days} · ${wday(U)} ${fmtS(U)}</b></span>${I.chev}
+      <select data-change="repDay" aria-label="الكشف حتى اليوم">${opts}</select></label>
+    <label class="pick-sel"><span class="ps-ic">${I.list}</span>
+      <span class="ps-txt"><small>كشف عمل معيّن</small><b class="ps-ph">اختر عملاً لترى من أدّاه ومتى</b></span>${I.chev}
+      <select data-change="workRepPick" aria-label="كشف عمل معيّن">
+      <option value="">اختر عملاً…</option>
       ${CATS.map(([c, l]) => { const ws2 = S.works.filter(w => w.cat === c); return ws2.length ? `<optgroup label="${l}">${ws2.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('')}</optgroup>` : ''; }).join('')}
-    </select></div>
+    </select></label></div>
   ${anyDone ? '' : '<div class="banner noprint"><span>لم يُعلَّم أي عمل منجزاً حتى هذا اليوم. الكشف يعدّ ما أُنجز فقط، بزر الصح في شاشة اليوم.</span></div>'}
   <div class="seg noprint" role="group" aria-label="القسم">${seg}</div>
   <h2 class="sec print-title">${CATNAME[ui.repCat]}</h2>
