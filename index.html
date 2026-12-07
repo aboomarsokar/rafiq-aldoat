@@ -296,6 +296,34 @@ a.btn{text-decoration:none;color:inherit}
 .hero-when{display:block;font-size:14px;opacity:.9;font-variant-numeric:tabular-nums}
 .hero .prog{background:color-mix(in srgb,var(--hero-ink) 22%,transparent);margin:12px 0 0}
 .hero .prog i{background:var(--hero-ink)}
+/* مكان الجماعة في بطاقة الرأس: الاسم يفتح قائمة الأماكن، و«انتقلنا» يسجّل مسجداً جديداً */
+.hero-place{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--hero-ink) 22%,transparent)}
+.hp-info{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hp-info svg.i{flex:none;width:20px;height:20px}
+.hp-info span{min-width:0}
+.hp-info b{display:block;font-family:inherit;font-size:15.5px;font-weight:600;line-height:1.35;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hp-info small{display:block;font-size:13px;opacity:.85;line-height:1.35}
+.hp-info:focus-visible,.hp-move:focus-visible{outline:2px solid var(--hero-ink);outline-offset:3px;border-radius:8px}
+.hp-move{flex:none;min-height:36px;padding:0 14px;border:0;border-radius:99px;background:var(--hero-ink);color:var(--hero);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+/* قائمة أماكن الخروج */
+.pl-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.pl-item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;background:var(--bg);border-radius:12px;padding:10px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pl-item.now{background:var(--accent-soft);outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.pl-item:focus-visible{outline:2px solid var(--accent)}
+.pl-no{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:99px;background:var(--card);color:var(--accent);font-weight:700;font-size:14px}
+.pl-txt{flex:1;min-width:0}
+.pl-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pl-top b{font-weight:600}
+.pl-txt small{display:block;font-size:13px;color:var(--muted);line-height:1.45}
+.pl-txt .pl-when{font-variant-numeric:tabular-nums}
+.pl-item > svg.i{flex:none;color:var(--muted);width:17px;height:17px}
+.tag.soon{background:var(--line);color:var(--muted)}
+.pl-chip{border:0;font:inherit;font-size:12.5px;font-weight:600;background:var(--accent-soft);color:var(--accent);cursor:pointer}
+.pl-chip svg.i{width:14px;height:14px}
+.banner.two{flex-wrap:wrap}
+.banner.two span{flex-basis:100%}
+.pl-t tbody th{text-align:start;font-weight:600}
+.pl-t td small{display:block;font-size:11.5px;color:var(--muted)}
 .h-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .h-head h2{margin:0}
 .panel .prog{margin:8px 0 4px}
@@ -519,6 +547,7 @@ const I = {
   phone: ic('<path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 005.7 5.7L16 13l4 1.5v3a2 2 0 01-2.2 2A16 16 0 014.5 6.2 2 2 0 016.5 4z"/>'),
   help: ic('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01"/>'),
   cal: ic('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
+  pin: ic('<path d="M12 21s-6.5-5.7-6.5-11.2a6.5 6.5 0 0113 0C18.5 15.3 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>'),
   list: ic('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>'),
   chev: ic('<path d="M6 9l6 6 6-6"/>'),
   book: ic('<path d="M4 5.5A1.5 1.5 0 015.5 4H11v16H5.5A1.5 1.5 0 014 18.5zM20 5.5A1.5 1.5 0 0018.5 4H13v16h5.5a1.5 1.5 0 001.5-1.5z"/>'),
@@ -551,13 +580,15 @@ function timesWord(n){ return n === 1 ? 'مرة واحدة' : n === 2 ? 'مرت�
 
 /* ============ الحالة ============ */
 function seed(){
-  return { v:1, trip:{ name:'', start: todayStr(), days: 40 }, sheikhs: [],
+  return { v:1, trip:{ name:'', start: todayStr(), days: 40 }, sheikhs: [], places: [],
     works: DEFAULT_WORKS.map(([name, cat]) => ({ id: uid(), name, cat })), asg: [], lastBackup: null };
 }
 let storageOK = true;
 function load(){ try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch(e){ storageOK = false; return null; } }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ storageOK = false; toast('تعذّر الحفظ على الجهاز'); } }
-let S = load() || seed();
+/* ما أُضيف بعد الإصدار الأول: بيانات قديمة أو نسخةٌ احتياطية قديمة لا تحمله */
+function normalize(d){ if (!Array.isArray(d.places)) d.places = []; return d; }
+let S = normalize(load() || seed());
 
 const tripEnd = () => addDays(S.trip.start, S.trip.days - 1);
 const dayNo = d => diffDays(S.trip.start, d) + 1;
@@ -584,6 +615,25 @@ function presentDays(s, U){
   for (let d = S.trip.start; d <= end; d = addDays(d, 1)) if (presentOn(s, d)) n++;
   return n;
 }
+/* أماكن الخروج: سجلّ تنقّل، لكل مسجد يوم الوصول إليه وحده؛ ومدّته تمتدّ إلى اليوم السابق
+   لوصول المسجد الذي بعده (أو إلى آخر الخروج). فلا تتداخل الأماكن ولا يبقى بينها يومٌ فارغ. */
+const placesSorted = () => [...S.places].sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
+function placeOn(d){ let p = null; for (const x of placesSorted()) if (x.from <= d) p = x; return p; }
+function placeSpan(p){
+  const list = placesSorted(), i = list.indexOf(p), nx = list[i + 1];
+  const from = p.from < S.trip.start ? S.trip.start : p.from;
+  const to = nx ? addDays(nx.from, -1) : tripEnd();
+  return { from, to: to > tripEnd() ? tripEnd() : to };
+}
+/* «هل انتقلتم؟»: في اليوم التالي لانتهاء المدة المتوقعة إن كُتبت، وإلا بعد ثلاثة أيام من الوصول؛
+   ومن ضغط «ما زلنا هنا» سُئل بعد ثلاثة أيام أخرى. المدة المتوقعة لا تنقل الجماعة وحدها أبداً. */
+const MOVE_ASK = 3;
+function moveDue(t){
+  const p = placeOn(t); if (!p || t < S.trip.start || t > tripEnd()) return null;
+  const after = p.ack && p.ack > p.from ? diffDays(p.ack, t) >= MOVE_ASK : diffDays(p.from, t) >= (p.stay || MOVE_ASK);
+  return after ? p : null;
+}
+
 /* من تولّى العمل فعلاً (لا يُحسب ما لم يُنجز) */
 const eff = a => a.status === 'missed' ? null : (a.by || a.who);
 
@@ -752,6 +802,27 @@ function yesterdayBanner(d){
   return n ? `<div class="banner noprint"><span>في الأمس ${worksWord(n)} لم ${n === 1 ? 'يُعلَّم' : 'تُعلَّم'}؛ والكشف لا يحسبها.</span><button class="btn" data-act="goYesterday">افتح الأمس</button></div>` : '';
 }
 
+/* مكان الجماعة في بطاقة الرأس، وزرّ الانتقال بجانبه */
+const ORD = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+function heroPlace(now){
+  if (now > tripEnd()) return '';
+  const p = placeOn(clampDate(now));
+  if (!p) return `<div class="hero-place"><button class="hp-info" data-act="newPlace">${I.pin}<span><b>${now < S.trip.start ? 'في أيّ مسجدٍ يبدأ الخروج؟' : 'في أيّ مسجدٍ الجماعة الآن؟'}</b><small>سجّله ليُحفظ سجلّ التنقّل طوال الخروج</small></span></button></div>`;
+  const n = diffDays(p.from < S.trip.start ? S.trip.start : p.from, clampDate(now)) + 1;
+  const when = now < S.trip.start ? 'يبدأ الخروج فيه'
+    : p.stay && n <= p.stay ? `اليوم ${ORD[n] || n} من ${p.stay === 1 ? 'يوم' : p.stay === 2 ? 'يومين' : daysWord(p.stay)}`
+    : p.stay ? `اليوم ${ORD[n] || n} فيه · المتوقَّع ${daysWord(p.stay)}` : `اليوم ${ORD[n] || n} فيه`;
+  return `<div class="hero-place"><button class="hp-info" data-act="placesSheet" aria-label="أماكن الخروج: ${esc(p.name)}">${I.pin}<span><b>${esc(p.name)}</b><small>${p.area ? esc(p.area) + ' · ' : ''}${when}</small></span></button>
+    <button class="hp-move" data-act="newPlace">انتقلنا</button></div>`;
+}
+/* بعد ثلاثة أيام في المسجد نفسه: هل انتقلتم؟ */
+function moveBanner(now){
+  const p = moveDue(now); if (!p) return '';
+  const msg = p.stay && !(p.ack > p.from) ? `انتهت المدة المتوقعة في «${esc(p.name)}» (${daysWord(p.stay)}).` : `مضت ${daysWord(diffDays(p.from, now))} في «${esc(p.name)}».`;
+  return `<div class="banner two noprint"><span>${msg} هل انتقلتم إلى مسجدٍ آخر؟</span>
+    <button class="btn" data-act="newPlace">سجّل المسجد الجديد</button><button class="btn" data-act="stayHere" data-id="${p.id}">ما زلنا هنا</button></div>`;
+}
+
 /* ---------- الرئيسية ---------- */
 function devFoot(){
   return `<footer class="home-foot"><span>برمجة وتطوير</span><b>${DEV.name}</b>
@@ -769,6 +840,7 @@ function viewHome(){
     <b>${now < S.trip.start ? 'لم يبدأ بعد' : now > tripEnd() ? 'انتهى الخروج' : `اليوم ${n} من ${D}`}</b>
     <span class="hero-when">${when}</span>
     <div class="prog" role="progressbar" aria-label="ما مضى من الخروج" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
+    ${heroPlace(now)}
   </section>`;
   if (!S.sheikhs.length) return `${hero}
     <div class="empty"><h2>ابدأ بأسماء الخارجين</h2>
@@ -788,7 +860,7 @@ function viewHome(){
   }).join('');
   const pres = S.sheikhs.filter(s => presentOn(s, t)), away = S.sheikhs.filter(s => !presentOn(s, t));
   return `${storageBanner()}${hero}
-  ${yesterdayBanner(t)}${backupBanner()}
+  ${moveBanner(now)}${yesterdayBanner(t)}${backupBanner()}
   <section class="panel">
     <div class="h-head"><h2>أعمال اليوم</h2><span class="small muted">أُنجز <b>${doneN}</b> من ${rows.length}</span></div>
     <div class="prog" role="progressbar" aria-label="ما أُنجز من أعمال اليوم" aria-valuemin="0" aria-valuemax="${rows.length}" aria-valuenow="${doneN}"><i style="width:${rows.length ? Math.round(doneN / rows.length * 100) : 0}%"></i></div>
@@ -820,6 +892,7 @@ function viewToday(){
   const banner = backupBanner(), storageWarn = storageBanner();
   const yBanner = isToday ? yesterdayBanner(d) : '';
   const toMark = rows.filter(r => r.a?.who && r.a.status === 'pending').length;
+  const place = placeOn(d);
   return `${storageWarn}
   <div class="daybar">
     <button class="ic" data-act="prevDay" aria-label="اليوم السابق" ${n <= 1 ? 'disabled' : ''}>${I.prev}</button>
@@ -827,7 +900,7 @@ function viewToday(){
     <button class="ic" data-act="nextDay" aria-label="اليوم التالي" ${n >= S.trip.days ? 'disabled' : ''}>${I.next}</button>
   </div>
   <div class="prog" role="progressbar" aria-label="ما أُنجز من أعمال اليوم" aria-valuemin="0" aria-valuemax="${rows.length}" aria-valuenow="${doneN}"><i style="width:${rows.length ? Math.round(doneN / rows.length * 100) : 0}%"></i></div>
-  <div class="meta"><span>أُنجز <b>${doneN}</b> من ${rows.length}</span><span>الحاضرون <b>${pres.length}</b> من ${S.sheikhs.length}</span>
+  <div class="meta">${place ? `<button class="chip pl-chip" data-act="placesSheet" aria-label="أماكن الخروج: ${esc(place.name)}">${I.pin}${esc(place.name)}</button>` : ''}<span>أُنجز <b>${doneN}</b> من ${rows.length}</span><span>الحاضرون <b>${pres.length}</b> من ${S.sheikhs.length}</span>
     ${away.map(s => `<span class="chip warn">${esc(s.name)}: ${esc(absenceReason(s, d))}</span>`).join('')}</div>
   ${yBanner}${banner}${firstHint()}
   <div class="tools noprint">
@@ -839,6 +912,20 @@ function viewToday(){
 }
 
 /* ---------- الكشف ---------- */
+/* أماكن الخروج حتى يوم الكشف: ما بعده لا يُعرض، ومدة المسجد الأخير تُقصر عليه */
+function placesTable(U){
+  const pls = placesInTrip().filter(p => p.from <= U);
+  if (!pls.length) return '';
+  return `<h2 class="sec">أماكن الخروج</h2>
+  <div class="tablewrap"><table class="pl-t">
+    <thead><tr><th>#</th><th>المسجد</th><th>المنطقة</th><th>من</th><th>إلى</th><th>الأيام</th></tr></thead>
+    <tbody>${pls.map((p, i) => {
+      const sp = placeSpan(p), to = sp.to > U ? U : sp.to;
+      return `<tr><td>${i + 1}</td><th>${esc(p.name)}</th><td>${esc(p.area) || '—'}</td>
+        <td>${fmtS(sp.from)}<small>اليوم ${dayNo(sp.from)}</small></td><td>${fmtS(to)}<small>اليوم ${dayNo(to)}</small></td><td>${diffDays(sp.from, to) + 1}${p.stay ? `<small>المتوقَّع ${p.stay}</small>` : ''}</td></tr>`;
+    }).join('')}</tbody></table></div>
+  <p class="hint scr">لتعديل الأماكن: الرئيسية ← اضغط اسم المسجد.</p>`;
+}
 function viewReport(){
   if (!S.sheikhs.length) return `<div class="empty"><h2>لا مشايخ بعد</h2><p>أضف أسماء الخارجين لتظهر الكشوف.</p><button class="btn primary" data-act="goTab" data-tab="sheikhs">المشايخ</button></div>`;
   if (ui.repDay == null || ui.repDay > S.trip.days) ui.repDay = dayNo(clampDate(todayStr()));
@@ -889,6 +976,7 @@ function viewReport(){
   ${matrix}
   <h2 class="sec">المشاركة العامة</h2>
   ${part}
+  ${placesTable(U)}
   <p class="print-foot">رفيق الدعاة · برمجة وتطوير ${DEV.name} · للاستفسار <span dir="ltr">${DEV.phone}</span></p>`;
 }
 function workReport(wid){
@@ -1064,16 +1152,68 @@ function workSheet(w){
     ${isNew ? '' : `<button class="btn ghost danger" data-act="delWork" data-w="${w.id}">${has ? 'حذف العمل وسجلّه' : 'حذف العمل'}</button>`}</div>`);
 }
 
+/* ---------- أماكن الخروج ---------- */
+const spanText = sp => sp.from === sp.to
+  ? `اليوم ${dayNo(sp.from)} · ${wday(sp.from)} ${fmtS(sp.from)}`
+  : `اليوم ${dayNo(sp.from)} إلى ${dayNo(sp.to)} · ${fmtS(sp.from)} – ${fmtS(sp.to)}`;
+/* الأماكن التي تقع في أيام الخروج (ما سُجّل بعد نهايته لا يُعرض) */
+const placesInTrip = () => placesSorted().filter(p => p.from <= tripEnd());
+function placesSheet(){
+  const t = clampDate(todayStr()), cur = todayStr() >= S.trip.start ? placeOn(t) : null;
+  const list = placesInTrip();
+  const items = list.map((p, i) => {
+    const sp = placeSpan(p), last = i === list.length - 1;
+    const state = p === cur ? '<span class="tag">الآن</span>' : sp.from > t ? '<span class="tag soon">قادم</span>' : '';
+    // المسجد الأخير لا يُعرف متى يُترك: يُعدّ إلى اليوم، والقادم يُذكر يوم وصوله وحده
+    const when = !last ? `${spanText(sp)} · ${daysWord(diffDays(sp.from, sp.to) + 1)}`
+      : sp.from > t ? `يبدأ اليوم ${dayNo(sp.from)} · ${wday(sp.from)} ${fmtS(sp.from)}`
+      : `من اليوم ${dayNo(sp.from)} · ${fmtS(sp.from)} حتى الآن · ${daysWord(diffDays(sp.from, t) + 1)}`;
+    const plan = p.stay ? `<small class="pl-plan">المتوقَّع ${daysWord(p.stay)}</small>` : '';
+    return `<li><button class="pl-item${p === cur ? ' now' : ''}" data-act="editPlace" data-id="${p.id}" aria-label="تعديل ${esc(p.name)}">
+      <span class="pl-no">${i + 1}</span>
+      <span class="pl-txt"><span class="pl-top"><b>${esc(p.name)}</b>${state}</span>${p.area ? `<small>${esc(p.area)}</small>` : ''}
+      <small class="pl-when">${when}</small>${plan}</span>${I.edit}</button></li>`;
+  }).join('');
+  openSheet('أماكن الخروج', `${items ? `<ol class="pl-list">${items}</ol>`
+      : '<p class="muted">لم يُسجَّل مسجدٌ بعد. سجّل المسجد الذي أنتم فيه الآن، ثم سجّل كل انتقال في يومه.</p>'}
+    <div class="sheet-actions"><button class="btn primary" data-act="newPlace">${I.pin} ${list.length ? 'انتقلنا إلى مسجد آخر' : 'سجّل المسجد'}</button>
+    ${list.length ? '<button class="btn ghost" data-act="newPlace" data-later="1">إضافة مسجدٍ قادم في التشكيل</button>' : ''}</div>
+    <p class="small muted" style="margin:10px 0 0">مدة كل مسجد تُحسب وحدها: من يوم الوصول إليه إلى اليوم السابق لوصول المسجد الذي بعده. اضغط أي مسجد لتعديله أو حذفه.</p>`);
+}
+function placeForm(p, later){
+  const isNew = !p, last = placesSorted().at(-1);
+  // المسجد القادم: بعد انتهاء المدة المتوقعة لآخر مسجد (أو اليوم التالي لوصوله)، ولا يكون قبل الغد
+  let def = clampDate(todayStr());
+  if (later && last) { const c = addDays(last.from, last.stay || 1), tm = addDays(todayStr(), 1); def = clampDate(c > tm ? c : tm); }
+  p = p || { id: '', name: '', area: '', from: def };
+  const areas = [...new Set(S.places.map(x => x.area).filter(Boolean))];
+  openSheet(isNew ? (later ? 'مسجدٌ قادم في التشكيل' : last ? 'انتقلنا إلى مسجد آخر' : 'المسجد الذي أنتم فيه') : `تعديل: ${p.name}`, `
+    <label class="fld"><span>اسم المسجد</span><input id="pl-name" value="${esc(p.name)}" placeholder="مثلاً: مسجد النور" autocomplete="off"></label>
+    <label class="fld"><span>المنطقة أو المدينة (اختياري)</span><input id="pl-area" value="${esc(p.area)}" list="pl-areas" placeholder="مثلاً: حيّ الزيتون" autocomplete="off">
+      <datalist id="pl-areas">${areas.map(a => `<option value="${esc(a)}">`).join('')}</datalist></label>
+    <label class="fld"><span>يوم الوصول</span><input type="date" id="pl-from" value="${p.from}" min="${S.trip.start}" max="${tripEnd()}" data-live="pl"></label>
+    <p class="small muted" id="pl-day" style="margin-top:-6px"></p>
+    <label class="fld"><span>المدة المتوقعة بالأيام (اختياري)</span><input type="number" id="pl-stay" min="1" max="400" inputmode="numeric" value="${p.stay || ''}" placeholder="غير محدّدة" data-live="pl">
+      <div class="quick">${[1, 2, 3, 4].map(n => `<button data-act="plStay" data-n="${n}" aria-pressed="${n === p.stay}">${daysWord(n)}</button>`).join('')}<button data-act="plStay" data-n="0" aria-pressed="${!p.stay}">غير محدّدة</button></div></label>
+    <p class="small muted" id="pl-stay-end" style="margin-top:-6px"></p>
+    <div class="sheet-actions"><button class="btn primary" data-act="savePlace" data-id="${p.id}">حفظ</button>
+    <button class="btn ghost" data-act="placesSheet">كل الأماكن</button>
+    ${isNew ? '' : `<button class="btn ghost danger" data-act="delPlace" data-id="${p.id}">حذف هذا المسجد</button>`}</div>`);
+  LIVE.pl();
+  if (isNew) setTimeout(() => $('#pl-name')?.focus(), 60);
+}
+
 /* ---------- الإعدادات ---------- */
 function viewSettings(){
   const quick = [[3,'3 أيام'],[40,'40 يوماً'],[120,'4 أشهر']];
   return `<div class="panel"><h2>الخروج</h2>
-    <label class="fld"><span>اسم الخروج أو الجهة (اختياري)</span><input id="t-name" value="${esc(S.trip.name)}" placeholder="مثلاً: خروج 40 يوماً — مسجد النور"></label>
+    <label class="fld"><span>اسم الخروج أو الجهة (اختياري)</span><input id="t-name" value="${esc(S.trip.name)}" placeholder="مثلاً: خروج 40 يوماً"></label>
     <label class="fld"><span>يبدأ</span><input type="date" id="t-start" value="${S.trip.start}" data-live="trip"></label>
     <label class="fld"><span>المدة بالأيام</span><input type="number" id="t-days" min="1" max="400" inputmode="numeric" value="${S.trip.days}" data-live="trip">
       <div class="quick">${quick.map(([n, l]) => `<button data-act="tripDays" data-n="${n}" aria-pressed="${n === S.trip.days}">${l}</button>`).join('')}</div></label>
     <p class="small muted" id="t-end"></p>
-    <button class="btn primary block" data-act="saveTrip">حفظ</button></div>
+    <button class="btn primary block" data-act="saveTrip">حفظ</button>
+    <button class="btn block" data-act="placesSheet" style="margin-top:8px">${I.pin} أماكن الخروج${S.places.length ? ` (${S.places.length})` : ''}</button></div>
   <div class="panel"><h2>المظهر</h2>
     <div class="seg theme-seg" role="group" aria-label="المظهر">${[['auto', 'حسب الهاتف', I.auto], ['light', 'فاتح', I.sun], ['dark', 'داكن', I.moon]]
       .map(([v, l, i]) => `<button data-act="setTheme" data-theme="${v}" aria-pressed="${themePref() === v}">${i}${l}</button>`).join('')}</div>
@@ -1083,7 +1223,7 @@ function viewSettings(){
     <p class="small">${S.lastBackup ? `آخر نسخة: ${wday(S.lastBackup.slice(0, 10))} ${fmt(S.lastBackup.slice(0, 10))}` : 'لم تُحفظ نسخة بعد.'}</p>
     <div class="row-btns"><button class="btn primary" data-act="exportBackup">${I.share} حفظ نسخة</button><button class="btn" data-act="importBackup">${I.load} استعادة</button></div></div>
   <div class="panel"><h2>خروج جديد</h2>
-    <p class="small muted">يمسح المشايخ والتوزيع كله، ويُبقي قائمة الأعمال. احفظ نسخة قبله.</p>
+    <p class="small muted">يمسح المشايخ والتوزيع وأماكن الخروج، ويُبقي قائمة الأعمال. احفظ نسخة قبله.</p>
     <button class="btn danger block" data-act="newTrip">بدء خروج جديد</button></div>
   <div class="panel"><h2>التطبيق على الهاتف</h2>
     ${isStandalone()
@@ -1148,6 +1288,11 @@ const GUIDE = [
     <li>بجانب بعض الأعمال في شاشة اليوم أيقونة ${I.book}: اضغطها لتقرأ مادة العمل: ما هو، وآدابه، ومن أدلّته.</li>
     <li>زرّ <b>«أرسلها على واتساب»</b> يرسلها لمن سيتولّى العمل ليقرأها قبل موعده.</li>
     <li>وكلّ المواد مجموعةٌ في <b>الرئيسية ← المواد المقروءة</b>.</li></ul>`],
+  ['أماكن الخروج', `<ul>
+    <li>في بطاقة الرئيسية اضغط <b>«في أيّ مسجدٍ الجماعة الآن؟»</b> واكتب اسم المسجد والمنطقة.</li>
+    <li>كلما انتقلت الجماعة اضغط <b>«انتقلنا»</b> وسجّل المسجد الجديد ويوم الوصول إليه؛ ومدة كل مسجد تُحسب وحدها.</li>
+    <li>اكتب <b>المدة المتوقعة</b> إن عرفتها (ويمكن تعديلها متى شئت)؛ فتسألك الرئيسية يوم انقضائها: هل انتقلتم؟ وإن لم تكتبها سألتك بعد ثلاثة أيام. ولا ينقل التطبيق الجماعة وحده؛ المدة الفعلية تُحسب من يوم تسجيل الانتقال.</li>
+    <li>اضغط اسم المسجد لترى كل الأماكن بتواريخها، أو لتعديل أحدها؛ وتظهر في الكشف المطبوع أيضاً.</li></ul>`],
   ['الأعذار والغياب', `<ul>
     <li>من <b>المشايخ</b> اضغط الاسم، وفي «الأعذار» حدّد من أيّ يوم إلى أيّ يوم وسبب العذر (مرض، سفر…).</li>
     <li>المعذور لا يُوزَّع عليه، ولا تُحسب أيام عذره في حصّته العادلة.</li></ul>`],
@@ -1168,7 +1313,7 @@ const GUIDE = [
     <li>من <b>الإعدادات ← المظهر</b> اختر فاتحاً أو داكناً أو حسب الهاتف.</li></ul>`],
   ['خروج جديد', `<ul>
     <li>إذا انتهى الخروج: احفظ نسخة أولاً، ثم <b>الإعدادات ← بدء خروج جديد</b>.</li>
-    <li>يُمسح المشايخ والتوزيع، وتبقى قائمة الأعمال كما رتّبتها.</li></ul>`],
+    <li>يُمسح المشايخ والتوزيع وأماكن الخروج، وتبقى قائمة الأعمال كما رتّبتها.</li></ul>`],
   ['أسئلة متكررة', `<dl>
     <dt>وزّعتُ العمل فلماذا لا يظهر في الكشف؟</dt><dd>لأنه لم يُعلَّم ${I.check}. التوزيع وحده لا يُحسب.</dd>
     <dt>أخطأتُ فضغطتُ الزر الخطأ.</dt><dd>اضغطه مرة أخرى فيُلغى، أو اضغط الزر الصحيح.</dd>
@@ -1716,6 +1861,14 @@ const LIVE = {
       $('#sk-end').textContent = `ينتهي ${wday(e)} ${fmt(e)} (اليوم ${dayNo(e)} من الخروج)` + (e > tripEnd() ? ' — يتجاوز نهاية الخروج فيُقصر عليها' : '');
     } else $('#sk-end').textContent = '';
   },
+  pl(){
+    const s = $('#pl-from')?.value, el = $('#pl-day'); if (!el) return;
+    const ok = isDate(s) && s >= S.trip.start && s <= tripEnd();
+    el.textContent = ok ? `اليوم ${dayNo(s)} من الخروج، ${wday(s)} ${fmt(s)}` : 'اختر يوماً ضمن أيام الخروج';
+    const n = parseInt($('#pl-stay')?.value, 10), se = $('#pl-stay-end');
+    document.querySelectorAll('[data-act=plStay]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === (n > 0 ? n : 0)));
+    if (se) se.textContent = ok && n > 0 ? `يُتوقَّع الانتقال ${wday(addDays(s, n))} ${fmt(addDays(s, n))}، ويسألك التطبيق يومها: هل انتقلتم؟` : '';
+  },
 };
 
 /* ============ الأفعال ============ */
@@ -1942,9 +2095,37 @@ const A = {
   },
   importBackup(){ $('#import-file').click(); },
   newTrip(){
-    if (!confirm('سيُمسح المشايخ والتوزيع كله، وتبقى قائمة الأعمال. هل حفظت نسخة؟ متابعة؟')) return;
-    S.sheikhs = []; S.asg = []; S.trip = { name: '', start: todayStr(), days: S.trip.days }; S.lastBackup = null;
+    if (!confirm('سيُمسح المشايخ والتوزيع وأماكن الخروج، وتبقى قائمة الأعمال. هل حفظت نسخة؟ متابعة؟')) return;
+    S.sheikhs = []; S.asg = []; S.places = []; S.trip = { name: '', start: todayStr(), days: S.trip.days }; S.lastBackup = null;
     ui.date = clampDate(todayStr()); ui.repDay = null; ui.tab = 'today'; commit();
+  },
+
+  /* أماكن الخروج */
+  placesSheet(){ placesSheet(); },
+  newPlace(ds){ placeForm(null, !!ds.later); },
+  editPlace(ds){ const p = S.places.find(x => x.id === ds.id); if (p) placeForm(p); },
+  plStay(ds){ $('#pl-stay').value = +ds.n || ''; LIVE.pl(); },
+  savePlace(ds){
+    const name = $('#pl-name').value.trim(), area = $('#pl-area').value.trim(), from = $('#pl-from').value;
+    const st = parseInt($('#pl-stay').value, 10), stay = st >= 1 && st <= 400 ? st : null;
+    if (!name) { $('#pl-name').focus(); return toast('اكتب اسم المسجد'); }
+    if (!isDate(from) || from < S.trip.start || from > tripEnd()) return toast('اختر يوم الوصول ضمن أيام الخروج');
+    const clash = S.places.find(x => x.from === from && x.id !== ds.id);
+    if (clash) return toast(`يوم ${fmtS(from)} مسجَّلٌ فيه «${clash.name}»؛ اضغطه في القائمة لتعديله`);
+    const p = ds.id ? S.places.find(x => x.id === ds.id) : null;
+    // تغيير يوم الوصول أو المدة يُعيد حساب موعد السؤال من جديد
+    if (p) { if (p.from !== from || (p.stay || null) !== stay) delete p.ack; Object.assign(p, { name, area, from, stay }); }
+    else S.places.push({ id: uid(), name, area, from, stay });
+    commit(); placesSheet(); toast('حُفظ');
+  },
+  delPlace(ds){
+    const p = S.places.find(x => x.id === ds.id); if (!p) return;
+    if (!confirm(`حذف «${p.name}» من أماكن الخروج؟ تُضمّ أيامه إلى المسجد الذي قبله.`)) return;
+    S.places = S.places.filter(x => x.id !== p.id); commit(); placesSheet();
+  },
+  stayHere(ds){
+    const p = S.places.find(x => x.id === ds.id); if (!p) return;
+    p.ack = todayStr(); commit(); toast('حسناً، نسألكم بعد ثلاثة أيام');
   },
 };
 const CH = {
@@ -1956,7 +2137,7 @@ const CH = {
       const j = JSON.parse(await f.text()), d = j.data;
       if (j.app !== 'rafiq-aldoat' || !d || !Array.isArray(d.sheikhs) || !Array.isArray(d.works) || !Array.isArray(d.asg) || !d.trip) throw 0;
       if (!confirm(`نسخة ${j.exportedAt ? 'محفوظة في ' + fmt(j.exportedAt.slice(0, 10)) : ''} فيها ${d.sheikhs.length} مشايخ و${d.asg.length} سجلاً. ستحلّ محلّ ما على الهاتف الآن. متابعة؟`)) return;
-      S = d; ui.date = clampDate(todayStr()); ui.repDay = null; ui.tab = 'today'; commit(); toast('استُعيدت النسخة');
+      S = normalize(d); ui.date = clampDate(todayStr()); ui.repDay = null; ui.tab = 'today'; commit(); toast('استُعيدت النسخة');
     } catch (e) { alert('الملف ليس نسخة صالحة من رفيق الدعاة.'); }
   },
 };
