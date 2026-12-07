@@ -410,6 +410,20 @@ a.btn{text-decoration:none;color:inherit}
 .again:active{background:var(--accent-soft);color:var(--accent)}
 .st-mark ~ .again{margin-inline-start:4px}
 .r-top{flex-wrap:wrap;row-gap:6px}
+/* سطر الأمير في الكشف */
+.rep-amir{display:flex;align-items:center;gap:6px;margin:0 0 12px;font-size:14px}
+.rep-amir svg.i{width:18px;height:18px;color:var(--accent);flex:none}
+.rep-amir small{font-weight:500;color:var(--muted)}
+/* بطاقة الفريق (الخدمة) */
+.row.team .r-top{margin-bottom:2px}
+.t-sub{margin:0 0 8px;font-size:12px;color:var(--muted)}
+.t-slot + .t-slot{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.t-slot .note{margin-top:6px}
+.step{display:inline-flex;align-items:center;margin-inline-start:auto;border:1px solid var(--line);border-radius:99px;background:var(--card);height:32px;margin-block:-4px}
+.st-mark ~ .step{margin-inline-start:6px}
+.step button{width:34px;height:30px;border:0;background:transparent;color:var(--accent);font:inherit;font-size:18px;font-weight:600;cursor:pointer;padding:0}
+.step button:disabled{color:var(--line);cursor:default}
+.step b{min-width:18px;text-align:center;font-variant-numeric:tabular-nums}
 .pick.out .p-name{display:inline-flex;align-items:center;gap:6px;color:var(--accent)}
 .pick.out .p-name svg.i{width:16px;height:16px}.p-name{font-weight:600;display:flex;gap:8px;align-items:center}
 .p-sub{font-size:13px;color:var(--muted)}
@@ -529,9 +543,9 @@ const CATNAME = Object.fromEntries(CATS);
 const CATSHORT = {daily:'اليومية',usul:'الأصول',adab:'الآداب',other:'أخرى'};
 const DEFAULT_WORKS = [
   ['آداب المشورة','daily'],['حلقة التعليم','daily'],['كلام الظهر','daily'],['كلام العصر','daily'],
-  ['آداب الجولة','daily'],['البيان','daily'],['حياة الصحابة','daily'],['بيان الفجر','daily'],
+  ['آداب الجولة','daily'],['البيان','daily'],['حياة الصحابة','daily'],['بيان الفجر','daily'],['الخدمة','daily'],
   ['هدايات الخروج','usul'],['هدايات الرجوع','usul'],
-  ['آداب حلقة التعليم','adab'],['آداب الزيارات','adab'],['آداب البيان','adab'],['الخدمة','adab'],
+  ['آداب حلقة التعليم','adab'],['آداب الزيارات','adab'],['آداب البيان','adab'],['آداب الخدمة','adab'],
   ['أسباب المحبة','adab'],['المساجد','adab'],['الوضوء','adab'],['الغسل','adab'],['الصلاة وسنن الجمعة','adab'],
   ['تلاوة القرآن','adab'],['قيام الليل','adab'],['الدعاء','adab'],['الطعام','adab'],['النوم','adab'],
   ['اللباس','adab'],['السلام والاستئذان','adab'],['المجلس والجليس','adab'],['السفر','adab'],
@@ -557,6 +571,7 @@ const I = {
   help: ic('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01"/>'),
   cal: ic('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
   pin: ic('<path d="M12 21s-6.5-5.7-6.5-11.2a6.5 6.5 0 0113 0C18.5 15.3 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>'),
+  amir: ic('<circle cx="12" cy="9" r="3.3"/><path d="M5.5 20c.7-3.7 3.3-5.8 6.5-5.8s5.8 2.1 6.5 5.8"/><path d="M9.2 3.6l1.4 1.2L12 3l1.4 1.8 1.4-1.2"/>'),
   list: ic('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>'),
   chev: ic('<path d="M6 9l6 6 6-6"/>'),
   book: ic('<path d="M4 5.5A1.5 1.5 0 015.5 4H11v16H5.5A1.5 1.5 0 014 18.5zM20 5.5A1.5 1.5 0 0018.5 4H13v16h5.5a1.5 1.5 0 001.5-1.5z"/>'),
@@ -590,13 +605,31 @@ function timesWord(n){ return n === 1 ? 'مرة واحدة' : n === 2 ? 'مرت�
 /* ============ الحالة ============ */
 function seed(){
   return { v:1, trip:{ name:'', start: todayStr(), days: 40 }, sheikhs: [], places: [],
-    works: DEFAULT_WORKS.map(([name, cat]) => ({ id: uid(), name, cat })), asg: [], lastBackup: null };
+    works: DEFAULT_WORKS.map(([name, cat]) => ({ id: uid(), name, cat, ...(cat === 'daily' && name === 'الخدمة' ? { team: true } : {}) })),
+    asg: [], teamN: {}, amirs: [], mig: { khidma: 1 }, lastBackup: null };
 }
 let storageOK = true;
 function load(){ try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch(e){ storageOK = false; return null; } }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ storageOK = false; toast('تعذّر الحفظ على الجهاز'); } }
 /* ما أُضيف بعد الإصدار الأول: بيانات قديمة أو نسخةٌ احتياطية قديمة لا تحمله */
-function normalize(d){ if (!Array.isArray(d.places)) d.places = []; return d; }
+function normalize(d){
+  if (!Array.isArray(d.places)) d.places = [];
+  if (!d.teamN || typeof d.teamN !== 'object') d.teamN = {};
+  if (!Array.isArray(d.amirs)) d.amirs = [];
+  d.mig = d.mig || {};
+  // «الخدمة» كانت أدباً واحداً؛ صار الأدبُ «آداب الخدمة» (بسجلّه)، وأُضيفت «الخدمة» عملاً يومياً لفريقٍ من الجماعة.
+  // مرةً واحدة: فإن حذفها المستخدم بعدُ لم تعد.
+  if (!d.mig.khidma && Array.isArray(d.works)) {
+    const old = d.works.find(w => w.name === 'الخدمة' && w.cat !== 'daily');
+    if (old && !d.works.some(w => w.name === 'آداب الخدمة')) old.name = 'آداب الخدمة';
+    if (!d.works.some(w => w.team)) {
+      let i = -1; d.works.forEach((w, k) => { if (w.cat === 'daily') i = k; });
+      d.works.splice(i + 1, 0, { id: uid(), name: 'الخدمة', cat: 'daily', team: true });
+    }
+    d.mig.khidma = 1;
+  }
+  return d;
+}
 let S = normalize(load() || seed());
 
 const tripEnd = () => addDays(S.trip.start, S.trip.days - 1);
@@ -607,7 +640,7 @@ const work = id => S.works.find(w => w.id === id);
 const sheikh = id => S.sheikhs.find(s => s.id === id);
 /* شيخ من خارج الجماعة: معرّفٌ ثابتٌ في who أو by، واسمه في a.guest */
 const GUEST = 'guest';
-const nm = (id, a) => id === GUEST ? (a?.guest ? `${a.guest} (من خارج الجماعة)` : 'شيخ من خارج الجماعة') : sheikh(id)?.name ?? '—';
+const nm = (id, a) => id === GUEST ? (a?.guest ? `${a.guest} (من خارج الجماعة)` : 'ضيف من خارج الجماعة') : sheikh(id)?.name ?? '—';
 const sFrom = s => s.from || S.trip.start;
 const sTo = s => s.to || tripEnd();
 const excusedOn = (s, d) => (s.excuses || []).some(e => d >= e.from && d <= e.to);
@@ -643,6 +676,18 @@ function moveDue(t){
   return after ? p : null;
 }
 
+/* أمير الجماعة: سجلٌّ كالأماكن، لكل أمير يوم بدء إمارته؛ وإمارته إلى اليوم السابق لمن بعده (أو آخر الخروج).
+   الأمير يُوزَّع عليه كغيره؛ السجلّ للعرض والكشف وحدهما. */
+const amirsSorted = () => [...S.amirs].sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
+function amirOn(d){ let x = null; for (const a of amirsSorted()) if (a.from <= d) x = a; return x; }
+function amirSpan(x){
+  const list = amirsSorted(), i = list.indexOf(x), nx = list[i + 1];
+  const from = x.from < S.trip.start ? S.trip.start : x.from;
+  const to = nx ? addDays(nx.from, -1) : tripEnd();
+  return { from, to: to > tripEnd() ? tripEnd() : to };
+}
+const amirsInTrip = () => amirsSorted().filter(a => a.from <= tripEnd());
+
 /* من تولّى العمل فعلاً (لا يُحسب ما لم يُنجز) */
 const eff = a => a.status === 'missed' ? null : (a.by || a.who);
 
@@ -654,7 +699,10 @@ function rowsFor(d){
   const push = (w, a) => { seen[w.id] = (seen[w.id] || 0) + 1; rows.push({ w, a, nth: seen[w.id] }); };
   for (const w of S.works) if (w.cat === 'daily' && !w.off) {
     const list = S.asg.filter(a => a.date === d && a.workId === w.id);
-    if (list.length) list.forEach(a => push(w, a)); else push(w, undefined);
+    list.forEach(a => push(w, a));
+    // عمل الفريق (الخدمة): خاناتٌ بعدد teamSize، والفارغ منها بلا سجلّ؛ وغيره سطرٌ واحدٌ إن لم يُسجَّل
+    const empty = w.team ? Math.max(0, teamSize(d) - list.length) : list.length ? 0 : 1;
+    for (let k = 0; k < empty; k++) push(w, undefined);
   }
   for (const a of S.asg) {
     if (a.date !== d) continue;
@@ -665,8 +713,12 @@ function rowsFor(d){
   for (const r of rows) r.of = seen[r.w.id];
   return rows;
 }
+/* عدد خانات الخدمة في يوم: واحدٌ لكل خمسة حاضرين تقريباً، وأقلّه واحد؛ أو ما عدّله المستخدم لذلك اليوم */
+const teamAuto = d => Math.max(1, Math.round(S.sheikhs.filter(s => presentOn(s, d)).length / 5));
+const teamSize = d => S.teamN[d] || teamAuto(d);
 function rowAsg(ds, create){
-  let a = ds.a ? S.asg.find(x => x.id === ds.a) : S.asg.find(x => x.date === ui.date && x.workId === ds.w);
+  // خانة الفريق الفارغة لا سجلّ لها: كلُّ خانةٍ مسجَّلة تحمل data-a، فما لا يحمله خانةٌ جديدة
+  let a = ds.a ? S.asg.find(x => x.id === ds.a) : work(ds.w)?.team ? null : S.asg.find(x => x.date === ui.date && x.workId === ds.w);
   if (!a && create) { a = { id: uid(), date: ui.date, workId: ds.w, who: null, by: null, status: 'pending' }; S.asg.push(a); }
   return a;
 }
@@ -793,13 +845,52 @@ function rowHTML({ w, a, nth, of }){
   return `<li class="${cls}">
     <div class="r-top"><span class="wname">${esc(w.name)}</span>${readingOf(w) ? `<button class="rd-btn" data-act="openReading" data-w="${w.id}" aria-label="مادة ${esc(w.name)} المقروءة">${I.book}</button>` : ''}${w.cat !== 'daily' ? `<span class="tag">${CATSHORT[w.cat]}</span>` : ''}${nth > 1 ? `<span class="tag nth">${nthWord(nth)}</span>` : ''}${who === GUEST ? '<span class="tag">من خارج الجماعة</span>' : ''}${warn}${mark}${who && nth === of && repeatable(w) ? `<button class="again" data-act="again" data-w="${w.id}" aria-label="إعطاء «${esc(w.name)}» مرة أخرى اليوم">${I.plus}مرة أخرى</button>` : ''}</div>
     <div class="r-bot">
-      <button class="who${who ? '' : ' unset'}" data-act="pickWho" ${ids}>${who === GUEST ? esc(a.guest || 'شيخ من خارج الجماعة') : who ? esc(nm(who)) : 'اختر الشيخ'}</button>
+      <button class="who${who ? '' : ' unset'}" data-act="pickWho" ${ids}>${who === GUEST ? esc(a.guest || 'ضيف من خارج الجماعة') : who ? esc(nm(who)) : 'اختر الشيخ'}</button>
       <button class="ic ok" data-act="setDone" ${ids} aria-pressed="${st === 'done' && !by}" aria-label="أنجزه">${I.check}</button>
       <button class="ic sw" data-act="pickBy" ${ids} aria-pressed="${!!by}" aria-label="أعطاه غيره">${I.swap}</button>
       <button class="ic no" data-act="setMiss" ${ids} aria-pressed="${st === 'missed'}" aria-label="لم يُنجز">${I.x}</button>
     </div>
     ${note ? `<div class="note ${noteCls}">${esc(note)}</div>` : ''}
   </li>`;
+}
+/* خانةٌ في بطاقة الفريق: اسمٌ وأزرارُه، بلا رأس */
+function slotHTML({ w, a }){
+  const who = a?.who, by = a?.by, st = a?.status || 'pending';
+  const ids = `data-w="${w.id}"${a ? ` data-a="${a.id}"` : ''}`;
+  const note = by ? `قام بها ${nm(by, a)} بدلاً من ${nm(who, a)}` : st === 'missed' && !who ? 'خانةٌ لم يقم بها أحد' : '';
+  const s = who && sheikh(who);
+  const warn = s && !presentOn(s, ui.date) ? `<span class="warn-t">${esc(absenceReason(s, ui.date))}</span>` : '';
+  return `<div class="t-slot${st === 'done' ? ' is-done' : st === 'missed' ? ' is-miss' : ''}">
+    <div class="r-bot">
+      <button class="who${who ? '' : ' unset'}" data-act="pickWho" ${ids}>${who === GUEST ? esc(a.guest || 'ضيف من خارج الجماعة') : who ? esc(nm(who)) : 'اختر الشيخ'}</button>
+      <button class="ic ok" data-act="setDone" ${ids} aria-pressed="${st === 'done' && !by}" aria-label="قام بها">${I.check}</button>
+      <button class="ic sw" data-act="pickBy" ${ids} aria-pressed="${!!by}" aria-label="قام بها غيره">${I.swap}</button>
+      <button class="ic no" data-act="setMiss" ${ids} aria-pressed="${st === 'missed'}" aria-label="لم يقم بها">${I.x}</button>
+    </div>${warn || note ? `<div class="note${by ? ' sw' : note ? ' no' : ''}">${warn}${esc(note)}</div>` : ''}</div>`;
+}
+/* بطاقة الفريق (الخدمة): رأسٌ فيه العدد ومعدِّله، ثم خانةٌ لكل واحد */
+function teamHTML(rs){
+  const w = rs[0].w, d = ui.date, n = rs.length, filled = rs.filter(r => r.a).length;
+  const doneN = rs.filter(r => r.a?.status === 'done').length, auto = teamAuto(d);
+  const mark = doneN === n ? `<span class="st-mark ok">${I.check}أُنجزت</span>` : doneN ? `<span class="st-mark ok">${doneN} من ${n}</span>` : '';
+  return `<li class="row team${doneN === n ? ' is-done' : ''}">
+    <div class="r-top"><span class="wname">${esc(w.name)}</span>${readingOf(w) ? `<button class="rd-btn" data-act="openReading" data-w="${w.id}" aria-label="مادة ${esc(w.name)} المقروءة">${I.book}</button>` : ''}${mark}
+      <span class="step noprint" role="group" aria-label="عدد من في ${esc(w.name)} اليوم">
+        <button data-act="teamStep" data-n="-1" aria-label="أنقص واحداً" ${n <= Math.max(1, filled) ? 'disabled' : ''}>−</button><b>${n}</b><button data-act="teamStep" data-n="1" aria-label="زد واحداً" ${n >= 12 ? 'disabled' : ''}>+</button></span></div>
+    <p class="t-sub">${!S.teamN[d] ? `واحدٌ لكل خمسة حاضرين تقريباً` : `عدّلتَ العدد لهذا اليوم · <button class="linkish" data-act="teamStep" data-n="0">ارجع إلى ${auto}</button>`}</p>
+    ${rs.map(slotHTML).join('')}
+  </li>`;
+}
+/* أسطر اليوم: بطاقة الفريق تجمع خاناتها، وغيرها سطرٌ لكل عمل */
+function rowsHTML(rows){
+  const out = []; let team = null;
+  for (const r of rows) {
+    if (r.w.team) { if (team && team[0].w.id === r.w.id) team.push(r); else { if (team) out.push(teamHTML(team)); team = [r]; } continue; }
+    if (team) { out.push(teamHTML(team)); team = null; }
+    out.push(rowHTML(r));
+  }
+  if (team) out.push(teamHTML(team));
+  return out.join('');
 }
 /* يبقى ظاهراً حتى يُعلَّم أول عمل منجزاً */
 function firstHint(){
@@ -835,6 +926,15 @@ function heroPlace(now){
   return `<div class="hero-place"><button class="hp-info" data-act="placesSheet" aria-label="أماكن الخروج: ${esc(p.name)}">${I.pin}<span><b>${esc(p.name)}</b><small>${p.area ? esc(p.area) + ' · ' : ''}${when}</small></span></button>
     <button class="hp-move" data-act="newPlace">انتقلنا</button></div>`;
 }
+/* سطر الأمير في البطاقة: اسمه ومنذ متى، وزرّ تغييره */
+function heroAmir(now){
+  if (!S.sheikhs.length) return '';
+  const t = clampDate(now), x = amirOn(t);
+  if (!x) return `<div class="hero-place"><button class="hp-info" data-act="amirForm">${I.amir}<span><b>من أمير الجماعة؟</b><small>اختره من المشايخ، ويمكن تغييره في أي وقت</small></span></button></div>`;
+  const since = x.from <= S.trip.start ? 'منذ بداية الخروج' : `منذ اليوم ${dayNo(x.from)}`;
+  return `<div class="hero-place"><button class="hp-info" data-act="amirSheet" aria-label="سجلّ الأمير: ${esc(nm(x.sid))}">${I.amir}<span><b>الأمير: ${esc(nm(x.sid))}</b><small>${since}</small></span></button>
+    <button class="hp-move" data-act="amirForm">تغيير</button></div>`;
+}
 /* بعد ثلاثة أيام في المسجد نفسه: هل انتقلتم؟ */
 function moveBanner(now){
   const p = moveDue(now); if (!p) return '';
@@ -860,7 +960,7 @@ function viewHome(){
     <b>${now < S.trip.start ? 'لم يبدأ بعد' : now > tripEnd() ? 'انتهى الخروج' : `اليوم ${n} من ${D}`}</b>
     <span class="hero-when">${when}</span>
     <div class="prog" role="progressbar" aria-label="ما مضى من الخروج" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
-    ${heroPlace(now)}
+    ${heroAmir(now)}${heroPlace(now)}
   </section>`;
   if (!S.sheikhs.length) return `${hero}
     <div class="empty"><h2>ابدأ بأسماء الخارجين</h2>
@@ -870,7 +970,17 @@ function viewHome(){
     ${devFoot()}`;
 
   const rows = rowsFor(t), doneN = rows.filter(r => r.a?.status === 'done').length;
-  const list = rows.map(({ w, a }) => {
+  const whoName = a => { const p = a?.by || a?.who; return p === GUEST ? (a.guest || 'ضيف') : p ? nm(p) : ''; };
+  const list = rows.map(({ w, a }, i) => {
+    // الفريق سطرٌ واحد بأسمائه
+    if (w.team) {
+      if (rows[i - 1]?.w.id === w.id) return '';
+      const rs = rows.filter(r => r.w.id === w.id), dn = rs.filter(r => r.a?.status === 'done').length;
+      const names = rs.map(r => whoName(r.a)).filter(Boolean);
+      const k = dn === rs.length ? 'ok' : 'pd';
+      return `<li class="hw ${k}"><span class="hw-st" aria-label="${k === 'ok' ? 'أُنجز' : 'لم يُعلَّم'}">${k === 'ok' ? I.check : ''}</span>
+        <span class="hw-name">${esc(w.name)}</span><span class="hw-who${names.length ? '' : ' none'}">${names.length ? esc(names.join('، ')) : 'لم يُعيَّن'}${names.length < rs.length && names.length ? ` <small>(${names.length} من ${rs.length})</small>` : ''}</span></li>`;
+    }
     const st = a?.status || 'pending', by = a?.by, who = by || a?.who;
     const k = by ? 'sw' : st === 'done' ? 'ok' : st === 'missed' ? 'no' : 'pd';
     const icon = { sw: I.swap, ok: I.check, no: I.x, pd: '' }[k];
@@ -889,7 +999,7 @@ function viewHome(){
   </section>
   <section class="panel">
     <div class="h-head"><h2>الخارجون</h2><span class="small muted">حاضر <b>${pres.length}</b> من ${S.sheikhs.length}</span></div>
-    <ul class="people">${pres.map(s => `<li><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button></li>`).join('')}</ul>
+    <ul class="people">${pres.map(s => `<li><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button>${amirOn(t)?.sid === s.id ? '<span class="tag">الأمير</span>' : ''}</li>`).join('')}</ul>
     ${away.length ? `<ul class="people away">${away.map(s => `<li><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button><span class="small">${esc(absenceReason(s, t))}</span></li>`).join('')}</ul>` : ''}
     <p class="small muted" style="margin:10px 0 0">اضغط الاسم لترى ما أدّاه في الخروج.</p>
   </section>
@@ -928,10 +1038,19 @@ function viewToday(){
     <button class="btn" data-act="addWork">${I.plus} إضافة عمل</button>
     ${toMark ? `<button class="btn ok-btn" data-act="markAllDone">${I.check} علّم الباقي منجزاً <span class="cnt">${toMark}</span></button>` : ''}
   </div>
-  <ul class="rows">${rows.map(rowHTML).join('')}</ul>`;
+  <ul class="rows">${rowsHTML(rows)}</ul>`;
 }
 
 /* ---------- الكشف ---------- */
+/* الأمير حتى يوم الكشف: اسمه، أو الأمراء بأيامهم إن تغيّر */
+function amirLine(U){
+  const xs = amirsInTrip().filter(x => x.from <= U);
+  if (!xs.length) return '';
+  const txt = xs.length === 1 ? esc(nm(xs[0].sid))
+    : xs.map(x => { const sp = amirSpan(x), to = sp.to > U ? U : sp.to;
+        return `${esc(nm(x.sid))} <small>(${sp.from === to ? `اليوم ${dayNo(to)}` : `اليوم ${dayNo(sp.from)}–${dayNo(to)}`})</small>`; }).join('، ثم ');
+  return `<p class="rep-amir">${I.amir}<span>أمير الجماعة: <b>${txt}</b></span></p>`;
+}
 /* أماكن الخروج حتى يوم الكشف: ما بعده لا يُعرض، ومدة المسجد الأخير تُقصر عليه */
 function placesTable(U){
   const pls = placesInTrip().filter(p => p.from <= U);
@@ -976,9 +1095,10 @@ function viewReport(){
         : `<div class="barw${pct < 70 ? ' low' : ''}"><i><b style="width:${Math.min(100, pct)}%"></b></i><span>${pct}%</span></div>`;
       return `<tr><th class="sticky"><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button></th><td>${daysWord(st.pdays[s.id]).replace('يوم واحد','1').replace('يومان','2').replace(/ (أيام|يوماً)$/,'')}</td><td>${dn}</td><td>${r1(sh)}</td><td>${bar}</td></tr>`;
     }).join('')}</tbody></table></div>
-    <p class="hint">«حصّته» نصيبه العادل من الأعمال المنجزة، محسوباً على الأيام التي حضرها وحدها؛ فمن التحق متأخراً أو عُذر لا يُحسب عليه ما فاته. 100% يعني أنه أدّى نصيبه تماماً.${outN ? ` وما أدّاه شيخٌ من خارج الجماعة (${worksWord(outN)}) لا يدخل في الحصص.` : ''}</p>`;
+    <p class="hint">«حصّته» نصيبه العادل من الأعمال المنجزة، محسوباً على الأيام التي حضرها وحدها؛ فمن التحق متأخراً أو عُذر لا يُحسب عليه ما فاته. 100% يعني أنه أدّى نصيبه تماماً.${outN ? ` وما أدّاه ضيفٌ أو زائر من خارج الجماعة (${worksWord(outN)}) لا يدخل في الحصص.` : ''}</p>`;
   return `<h2 class="print-title">كشف الأعمال حتى اليوم ${ui.repDay} من ${S.trip.days} — ${wday(U)} ${fmt(U)}</h2>
   <p class="print-title print-sub">${S.trip.name.trim() ? esc(S.trip.name.trim()) + ' · ' : ''}بدأ الخروج ${fmt(S.trip.start)} · طُبع ${fmt(todayStr())}</p>
+  ${amirLine(U)}
   <div class="bar noprint"><h2>الكشف</h2><button class="btn" data-act="print">${I.print} طباعة</button></div>
   <div class="rep-ctl noprint">
     <label class="pick-sel"><span class="ps-ic">${I.cal}</span>
@@ -1016,7 +1136,7 @@ function workReport(wid){
     return `<li>${d} — ${t}</li>`;
   };
   const outN = recs.filter(a => a.status === 'done' && (a.by || a.who) === GUEST).length;
-  const outNote = outN ? `<p class="small muted" style="margin-top:10px">أدّاه شيخٌ من خارج الجماعة ${timesWord(outN)}، ولا يُحسب ذلك لأحدٍ من الجماعة.</p>` : '';
+  const outNote = outN ? `<p class="small muted" style="margin-top:10px">أدّاه ضيفٌ أو زائر من خارج الجماعة ${timesWord(outN)}، ولا يُحسب ذلك لأحدٍ من الجماعة.</p>` : '';
   const log = recs.length ? `${outNote}<div class="grp" style="margin-top:16px">السجلّ يوماً بيوم</div><ul class="log">${recs.map(logLine).join('')}</ul>`
     : '<p class="small muted" style="margin-top:12px">لم يُسجَّل لهذا العمل شيء حتى هذا اليوم.</p>';
   // قائمةٌ لا جدول: الاسم والحالة في سطر، وأيام أدائه تحته؛ فلا تنضغط الأسماء على شاشة الهاتف
@@ -1223,6 +1343,51 @@ function placeForm(p, later){
   if (isNew) setTimeout(() => $('#pl-name')?.focus(), 60);
 }
 
+/* ---------- أمير الجماعة ---------- */
+function amirSheet(){
+  const t = clampDate(todayStr()), cur = todayStr() >= S.trip.start ? amirOn(t) : null;
+  const list = amirsInTrip();
+  const items = list.map((x, i) => {
+    const sp = amirSpan(x), last = i === list.length - 1;
+    const state = x === cur ? '<span class="tag">الآن</span>' : sp.from > t ? '<span class="tag soon">قادم</span>' : '';
+    const when = !last ? `${spanText(sp)} · ${daysWord(diffDays(sp.from, sp.to) + 1)}`
+      : sp.from > t ? `يبدأ اليوم ${dayNo(sp.from)} · ${wday(sp.from)} ${fmtS(sp.from)}`
+      : `من اليوم ${dayNo(sp.from)} · ${fmtS(sp.from)} حتى الآن · ${daysWord(diffDays(sp.from, t) + 1)}`;
+    return `<li><button class="pl-item${x === cur ? ' now' : ''}" data-act="editAmir" data-id="${x.id}" aria-label="تعديل إمارة ${esc(nm(x.sid))}">
+      <span class="pl-no">${i + 1}</span>
+      <span class="pl-txt"><span class="pl-top"><b>${esc(nm(x.sid))}</b>${state}</span><small class="pl-when">${when}</small></span>${I.edit}</button></li>`;
+  }).join('');
+  openSheet('أمير الجماعة', `${items ? `<ol class="pl-list">${items}</ol>` : '<p class="muted">لم يُختر أميرٌ بعد.</p>'}
+    <div class="sheet-actions"><button class="btn primary" data-act="amirForm">${I.amir} ${list.length ? 'تغيير الأمير' : 'اختر الأمير'}</button></div>
+    <p class="small muted" style="margin:10px 0 0">إمارة كل أميرٍ من يوم بدئها إلى اليوم السابق لمن بعده. اضغط أي اسمٍ لتعديله أو حذفه. والأمير يُوزَّع عليه من الأعمال كغيره.</p>`);
+}
+/* اختيار الأمير: اليوم أولاً، ثم ضغطة الاسم تحفظ */
+function amirForm(x){
+  const first = !S.amirs.length, edit = !!x;
+  const from = x ? x.from : first ? S.trip.start : clampDate(todayStr());
+  const curSid = x ? x.sid : amirOn(clampDate(todayStr()))?.sid;
+  const names = S.sheikhs.map(s => {
+    const cur = s.id === curSid;
+    const sub = cur ? (edit ? 'المختار الآن' : 'الأمير الآن') : !presentOn(s, from) ? absenceReason(s, from) : '';
+    return `<button class="pick${cur ? ' cur' : ''}" data-act="saveAmir" data-sid="${s.id}" data-id="${x ? x.id : ''}"><span class="p-name">${esc(s.name)}</span>${sub ? `<span class="p-sub">${esc(sub)}</span>` : ''}</button>`;
+  }).join('');
+  openSheet(edit ? `تعديل إمارة ${nm(x.sid)}` : first ? 'من أمير الجماعة؟' : 'تغيير الأمير', `
+    <label class="fld"><span>${first && !edit ? 'أميرٌ من يوم' : 'تبدأ إمارته يوم'}</span><input type="date" id="am-from" value="${from}" min="${S.trip.start}" max="${tripEnd()}" data-live="am"></label>
+    <p class="small muted" id="am-day" style="margin-top:-6px"></p>
+    <p class="small" style="margin:4px 0 8px"><b>اضغط اسم الأمير:</b></p>
+    ${names}
+    <div class="sheet-actions">${S.amirs.length ? '<button class="btn ghost" data-act="amirSheet">سجلّ الأمير</button>' : ''}
+    ${edit ? `<button class="btn ghost danger" data-act="delAmir" data-id="${x.id}">حذف هذه الإمارة</button>` : ''}</div>`);
+  LIVE.am();
+}
+/* بعد تغيير الأمير: إن كان سيحمل الجوال فلتصله نسخةٌ احتياطية */
+function amirDone(x){
+  openSheet('تغيّر الأمير', `<p><b>${esc(nm(x.sid))}</b> أمير الجماعة من اليوم ${dayNo(x.from)} (${wday(x.from)} ${fmtS(x.from)}).</p>
+    <p class="small muted">إن كان سيحمل الجوال ويسجّل الأعمال بعدك، فأرسل له نسخةً احتياطية يستعيدها على جواله من «الإعدادات ← استعادة»؛ فيبقى سجلّ الخروج كاملاً معه.</p>
+    <div class="sheet-actions"><button class="btn primary" data-act="exportBackup">${I.share} أرسل النسخة الاحتياطية</button>
+    <button class="btn ghost" data-act="closeSheet">لا حاجة</button></div>`);
+}
+
 /* ---------- الإعدادات ---------- */
 function viewSettings(){
   const quick = [[3,'3 أيام'],[40,'40 يوماً'],[120,'4 أشهر']];
@@ -1233,7 +1398,8 @@ function viewSettings(){
       <div class="quick">${quick.map(([n, l]) => `<button data-act="tripDays" data-n="${n}" aria-pressed="${n === S.trip.days}">${l}</button>`).join('')}</div></label>
     <p class="small muted" id="t-end"></p>
     <button class="btn primary block" data-act="saveTrip">حفظ</button>
-    <button class="btn block" data-act="placesSheet" style="margin-top:8px">${I.pin} أماكن الخروج${S.places.length ? ` (${S.places.length})` : ''}</button></div>
+    <button class="btn block" data-act="placesSheet" style="margin-top:8px">${I.pin} أماكن الخروج${S.places.length ? ` (${S.places.length})` : ''}</button>
+    <button class="btn block" data-act="${S.amirs.length ? 'amirSheet' : 'amirForm'}" style="margin-top:8px">${I.amir} أمير الجماعة${amirOn(clampDate(todayStr())) ? `: ${esc(nm(amirOn(clampDate(todayStr())).sid))}` : ''}</button></div>
   <div class="panel"><h2>المظهر</h2>
     <div class="seg theme-seg" role="group" aria-label="المظهر">${[['auto', 'حسب الهاتف', I.auto], ['light', 'فاتح', I.sun], ['dark', 'داكن', I.moon]]
       .map(([v, l, i]) => `<button data-act="setTheme" data-theme="${v}" aria-pressed="${themePref() === v}">${i}${l}</button>`).join('')}</div>
@@ -1243,7 +1409,7 @@ function viewSettings(){
     <p class="small">${S.lastBackup ? `آخر نسخة: ${wday(S.lastBackup.slice(0, 10))} ${fmt(S.lastBackup.slice(0, 10))}` : 'لم تُحفظ نسخة بعد.'}</p>
     <div class="row-btns"><button class="btn primary" data-act="exportBackup">${I.share} حفظ نسخة</button><button class="btn" data-act="importBackup">${I.load} استعادة</button></div></div>
   <div class="panel"><h2>خروج جديد</h2>
-    <p class="small muted">يمسح المشايخ والتوزيع وأماكن الخروج، ويُبقي قائمة الأعمال. احفظ نسخة قبله.</p>
+    <p class="small muted">يمسح المشايخ والتوزيع وأماكن الخروج وسجلّ الأمير، ويُبقي قائمة الأعمال. احفظ نسخة قبله.</p>
     <button class="btn danger block" data-act="newTrip">بدء خروج جديد</button></div>
   <div class="panel"><h2>التطبيق على الهاتف</h2>
     ${isStandalone()
@@ -1302,9 +1468,10 @@ const GUIDE = [
   ['إن تغيّر شيء', `<ul>
     <li>${I.swap} <b>أعطاه غيره:</b> إن أعطى العمل شيخٌ آخر بدلاً ممن وُزّع عليه؛ فيُحسب لمن أعطاه.</li>
     <li>${I.x} <b>لم يُنجز:</b> إن لم يُؤدَّ العمل؛ فلا يُحسب لأحد.</li>
-    <li><b>شيخ من خارج الجماعة</b> (إمام المسجد أو زائر): عند اختيار الشيخ اختر «شيخ من خارج الجماعة» واكتب اسمه. يُعدّ العمل منجزاً ولا يُحسب لأحدٍ من الجماعة.</li>
+    <li><b>ضيف أو زائر من خارج الجماعة</b>: عند اختيار الشيخ اختر «ضيف أو زائر» واكتب اسمه. يُعدّ العمل منجزاً ولا يُحسب لأحدٍ من الجماعة.</li>
     <li><b>عمل من الأصول أو الآداب:</b> زر «إضافة عمل» في شاشة اليوم.</li>
-    <li><b>عملٌ يُعطى أكثر من مرة في اليوم</b> (كآداب الجولة قبل جولتين): بعد اختيار الشيخ الأول اضغط «${I.plus}مرة أخرى» على سطر الأدب، أو اضغط اسم الشيخ ثم «إعطاؤه مرة أخرى اليوم» لأي عمل، فيُضاف سطرٌ باسم «المرة الثانية» ويُقترح له شيخٌ آخر. ولحذف مرةٍ زائدة: اضغط اسم شيخها ثم «حذف هذه المرة من اليوم».</li></ul>`],
+    <li><b>عملٌ يُعطى أكثر من مرة في اليوم</b> (كآداب الجولة قبل جولتين): بعد اختيار الشيخ الأول اضغط «${I.plus}مرة أخرى» على سطر الأدب، أو اضغط اسم الشيخ ثم «إعطاؤه مرة أخرى اليوم» لأي عمل، فيُضاف سطرٌ باسم «المرة الثانية» ويُقترح له شيخٌ آخر. ولحذف مرةٍ زائدة: اضغط اسم شيخها ثم «حذف هذه المرة من اليوم».</li>
+    <li><b>الخدمة:</b> آخر الأعمال اليومية، يتولّاها فريقٌ من الجماعة لأمور الطعام والشراب والتجهيز طوال اليوم. عدد خاناتها واحدٌ لكل خمسة حاضرين تقريباً، وتعدّله لذلك اليوم بزرّي − و+ على بطاقتها. ويُحسب لكلّ من خدم عملٌ واحد، ومادّتها المقروءة «آداب الخدمة».</li></ul>`],
   ['المواد المقروءة', `<ul>
     <li>بجانب بعض الأعمال في شاشة اليوم أيقونة ${I.book}: اضغطها لتقرأ مادة العمل: ما هو، وآدابه، ومن أدلّته.</li>
     <li>زرّ <b>«أرسلها على واتساب»</b> يرسلها لمن سيتولّى العمل ليقرأها قبل موعده.</li>
@@ -1314,6 +1481,11 @@ const GUIDE = [
     <li>كلما انتقلت الجماعة اضغط <b>«انتقلنا»</b> وسجّل المسجد الجديد ويوم الوصول إليه؛ ومدة كل مسجد تُحسب وحدها.</li>
     <li>اكتب <b>المدة المتوقعة</b> إن عرفتها (ويمكن تعديلها متى شئت)؛ فتسألك الرئيسية يوم انقضائها: هل انتقلتم؟ وإن لم تكتبها سألتك بعد ثلاثة أيام. ولا ينقل التطبيق الجماعة وحده؛ المدة الفعلية تُحسب من يوم تسجيل الانتقال.</li>
     <li>اضغط اسم المسجد لترى كل الأماكن بتواريخها، أو لتعديل أحدها؛ وتظهر في الكشف المطبوع أيضاً.</li></ul>`],
+  ['أمير الجماعة', `<ul>
+    <li>في بطاقة الرئيسية اضغط <b>«من أمير الجماعة؟»</b> واختره من المشايخ.</li>
+    <li>إن تغيّر الأمير اضغط <b>«تغيير»</b>، واختر يوم بدء إمارته ثم اسمه؛ فيبقى في السجلّ من كان أميراً في كل يوم.</li>
+    <li>الأمير يُوزَّع عليه من الأعمال كغيره، ويظهر اسمه في الكشف المطبوع.</li>
+    <li>إن كان الأمير الجديد سيحمل الجوال بعدك فأرسل له نسخةً احتياطية يستعيدها على جواله، ليبقى السجلّ كاملاً.</li></ul>`],
   ['الأعذار والغياب', `<ul>
     <li>من <b>المشايخ</b> اضغط الاسم، وفي «الأعذار» حدّد من أيّ يوم إلى أيّ يوم وسبب العذر (مرض، سفر…).</li>
     <li>المعذور لا يُوزَّع عليه، ولا تُحسب أيام عذره في حصّته العادلة.</li></ul>`],
@@ -1334,7 +1506,7 @@ const GUIDE = [
     <li>من <b>الإعدادات ← المظهر</b> اختر فاتحاً أو داكناً أو حسب الهاتف.</li></ul>`],
   ['خروج جديد', `<ul>
     <li>إذا انتهى الخروج: احفظ نسخة أولاً، ثم <b>الإعدادات ← بدء خروج جديد</b>.</li>
-    <li>يُمسح المشايخ والتوزيع وأماكن الخروج، وتبقى قائمة الأعمال كما رتّبتها.</li></ul>`],
+    <li>يُمسح المشايخ والتوزيع وأماكن الخروج وسجلّ الأمير، وتبقى قائمة الأعمال كما رتّبتها.</li></ul>`],
   ['أسئلة متكررة', `<dl>
     <dt>وزّعتُ العمل فلماذا لا يظهر في الكشف؟</dt><dd>لأنه لم يُعلَّم ${I.check}. التوزيع وحده لا يُحسب.</dd>
     <dt>أخطأتُ فضغطتُ الزر الخطأ.</dt><dd>اضغطه مرة أخرى فيُلغى، أو اضغط الزر الصحيح.</dd>
@@ -1481,7 +1653,7 @@ const READING = {
       ['«أَنَّ رَجُلًا زَارَ أَخًا لَهُ فِي قَرْيَةٍ أُخْرَى، فَأَرْصَدَ اللهُ لَهُ عَلَى مَدْرَجَتِهِ مَلَكًا… قَالَ: فَإِنِّي رَسُولُ اللهِ إِلَيْكَ بِأَنَّ اللهَ قَدْ أَحَبَّكَ كَمَا أَحْبَبْتَهُ فِيهِ»', 'مسلم (2567)'],
     ],
   },
-  'الخدمة': {
+  'آداب الخدمة': {
     about: 'القيام بحاجات الجماعة من طعامٍ وماءٍ ونظافةٍ وترتيبٍ للمكان، يتناوب عليها أفرادها بحسب ما يعيّنه الأمير في المشورة.',
     points: [
       'انوِ بها التقرّب إلى الله؛ فخدمة إخوانك في سبيل الله عبادةٌ لا عبء.',
@@ -1826,7 +1998,7 @@ const READING = {
 /* عملٌ تُقرأ له مادّةُ عملٍ آخر */
 const READING_ALIAS = {
   'كلام الظهر': 'آداب البيان', 'كلام العصر': 'آداب البيان', 'البيان': 'آداب البيان', 'بيان الفجر': 'آداب البيان',
-  'آداب حلقة التعليم': 'حلقة التعليم',
+  'آداب حلقة التعليم': 'حلقة التعليم', 'الخدمة': 'آداب الخدمة',
 };
 const readingKey = name => { const n = String(name || '').trim(); return READING[n] ? n : READING_ALIAS[n]; };
 const readingAlso = key => Object.keys(READING_ALIAS).filter(a => READING_ALIAS[a] === key);
@@ -1889,6 +2061,11 @@ const LIVE = {
     const n = parseInt($('#pl-stay')?.value, 10), se = $('#pl-stay-end');
     document.querySelectorAll('[data-act=plStay]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === (n > 0 ? n : 0)));
     if (se) se.textContent = ok && n > 0 ? `يُتوقَّع الانتقال ${wday(addDays(s, n))} ${fmt(addDays(s, n))}، ويسألك التطبيق يومها: هل انتقلتم؟` : '';
+  },
+  am(){
+    const s = $('#am-from')?.value, el = $('#am-day'); if (!el) return;
+    const ok = isDate(s) && s >= S.trip.start && s <= tripEnd();
+    el.textContent = ok ? `اليوم ${dayNo(s)} من الخروج، ${wday(s)} ${fmt(s)}` : 'اختر يوماً ضمن أيام الخروج';
   },
 };
 
@@ -1961,8 +2138,8 @@ const A = {
     const a = rowAsg(ds, false), w = work(ds.w);
     const names = [...new Set(S.asg.map(x => x.guest).filter(Boolean))];
     const cur = a?.guest || '';
-    openSheet(ds.mode === 'who' ? `«${w.name}» لشيخ من خارج الجماعة` : `أعطاه شيخٌ من خارج الجماعة بدلاً من ${nm(a.who, a)}`,
-      `<label class="fld"><span>اسمه (اختياري)</span><input id="guest-name" value="${esc(cur)}" placeholder="مثلاً: إمام المسجد" list="guest-list" autocomplete="off"></label>
+    openSheet(ds.mode === 'who' ? `«${w.name}» لضيفٍ أو زائر` : `أعطاه ضيفٌ أو زائر بدلاً من ${nm(a.who, a)}`,
+      `<label class="fld"><span>اسمه (اختياري)</span><input id="guest-name" value="${esc(cur)}" placeholder="مثلاً: أبو محمد من أهل الحي" list="guest-list" autocomplete="off"></label>
       <datalist id="guest-list">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
       ${names.length ? `<div class="chips" style="margin:-4px 0 12px">${names.map(n => `<button class="chip" data-act="guestFill" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
       <p class="small muted">يُسجَّل العمل ${ds.mode === 'who' ? 'باسمه' : 'منجزاً باسمه'}، ولا يُحسب لأحدٍ من الجماعة ولا يدخل في حصصهم؛ ويبقى هذا العمل في دور الجماعة كما هو.</p>
@@ -1980,6 +2157,17 @@ const A = {
   },
   clearWho(ds){ const a = rowAsg(ds, false); if (a) { a.who = null; a.by = null; a.status = 'pending'; } closeSheet(); commit(); },
   again(ds){ A.addRow(ds); },
+  /* عدد خانات الفريق في اليوم المعروض: لا يقلّ عن المسجَّل فيها، و0 يرجعه إلى الحساب التلقائي */
+  teamStep(ds){
+    const d = ui.date, k = +ds.n;
+    if (!k) delete S.teamN[d];
+    else {
+      const filled = S.asg.filter(a => a.date === d && work(a.workId)?.team).length;
+      const nv = Math.min(12, Math.max(1, filled, Math.max(teamSize(d), filled) + k));
+      if (nv === teamAuto(d)) delete S.teamN[d]; else S.teamN[d] = nv;
+    }
+    commit();
+  },
   removeRow(ds){ S.asg = S.asg.filter(a => a.id !== ds.a); closeSheet(); commit(); },
   fillAll(){
     let c = 0, none = false;
@@ -2056,7 +2244,7 @@ const A = {
     if (S.asg.some(a => a.who === id || a.by === id))
       return alert('لهذا الشيخ أعمالٌ مسجّلة، وحذفُه يُفسد الكشوف.\nإن رجع أو انقطع فاجعل «مدة خاصة» تنتهي في آخر يومٍ حضره.');
     if (!confirm(`حذف ${nm(id)}؟`)) return;
-    S.sheikhs = S.sheikhs.filter(s => s.id !== id); closeSheet(); commit();
+    S.sheikhs = S.sheikhs.filter(s => s.id !== id); S.amirs = S.amirs.filter(x => x.sid !== id); closeSheet(); commit();
   },
 
   /* الأعمال */
@@ -2121,8 +2309,8 @@ const A = {
   },
   importBackup(){ $('#import-file').click(); },
   newTrip(){
-    if (!confirm('سيُمسح المشايخ والتوزيع وأماكن الخروج، وتبقى قائمة الأعمال. هل حفظت نسخة؟ متابعة؟')) return;
-    S.sheikhs = []; S.asg = []; S.places = []; S.trip = { name: '', start: todayStr(), days: S.trip.days }; S.lastBackup = null;
+    if (!confirm('سيُمسح المشايخ والتوزيع وأماكن الخروج وسجلّ الأمير، وتبقى قائمة الأعمال. هل حفظت نسخة؟ متابعة؟')) return;
+    S.sheikhs = []; S.asg = []; S.places = []; S.teamN = {}; S.amirs = []; S.trip = { name: '', start: todayStr(), days: S.trip.days }; S.lastBackup = null;
     ui.date = clampDate(todayStr()); ui.repDay = null; ui.tab = 'today'; commit();
   },
 
@@ -2149,6 +2337,30 @@ const A = {
     if (!confirm(`حذف «${p.name}» من أماكن الخروج؟ تُضمّ أيامه إلى المسجد الذي قبله.`)) return;
     S.places = S.places.filter(x => x.id !== p.id); commit(); placesSheet();
   },
+  amirSheet(){ amirSheet(); },
+  amirForm(){ if (!S.sheikhs.length) return toast('أضف المشايخ أولاً'); amirForm(null); },
+  editAmir(ds){ const x = S.amirs.find(a => a.id === ds.id); if (x) amirForm(x); },
+  saveAmir(ds){
+    const from = $('#am-from').value;
+    if (!isDate(from) || from < S.trip.start || from > tripEnd()) return toast('اختر يوماً ضمن أيام الخروج');
+    const clash = S.amirs.find(a => a.from === from && a.id !== ds.id);
+    if (clash) return toast(`يوم ${dayNo(from)} تبدأ فيه إمارة ${nm(clash.sid)}؛ اضغطها في السجلّ لتعديلها`);
+    if (ds.id) {
+      const x = S.amirs.find(a => a.id === ds.id); if (!x) return;
+      x.sid = ds.sid; x.from = from; commit(); amirSheet(); return toast('حُفظ');
+    }
+    const prev = amirOn(from);
+    if (prev && prev.sid === ds.sid) return toast(`${nm(ds.sid)} هو الأمير في ذلك اليوم`);
+    const x = { id: uid(), sid: ds.sid, from }, changed = S.amirs.length > 0;
+    S.amirs.push(x); commit();
+    if (changed) amirDone(x); else { closeSheet(); toast(`${nm(ds.sid)} أمير الجماعة`); }
+  },
+  delAmir(ds){
+    const x = S.amirs.find(a => a.id === ds.id); if (!x) return;
+    if (!confirm(`حذف إمارة ${nm(x.sid)} من السجلّ؟ تُضمّ أيامها إلى الأمير الذي قبله.`)) return;
+    S.amirs = S.amirs.filter(a => a.id !== x.id); commit();
+    if (S.amirs.length) amirSheet(); else closeSheet();
+  },
   stayHere(ds){
     const p = S.places.find(x => x.id === ds.id); if (!p) return;
     p.ack = todayStr(); commit(); toast('حسناً، نسألكم بعد ثلاثة أيام');
@@ -2174,13 +2386,15 @@ function openPicker(ds, mode){
   const list = rank(w.id, d, a?.id).filter(x => !(mode === 'by' && x.s.id === a.who));
   let suggested = false;
   const items = list.map(x => {
-    const reason = x.present ? '' : absenceReason(x.s, d);
+    // في الفريق: من أخذ خانةً اليوم لا يأخذ أخرى
+    const busy = w.team && mode === 'who' && x.same;
+    const reason = !x.present ? absenceReason(x.s, d) : busy ? `في ${w.name} اليوم` : '';
     let badge = '';
-    if (x.present && !suggested) { suggested = true; badge = '<span class="badge">مقترح</span>'; }
+    if (x.present && !busy && !suggested) { suggested = true; badge = '<span class="badge">مقترح</span>'; }
     const cur = (mode === 'who' ? a?.who : a?.by) === x.s.id;
     const sub = x.turns ? `تولّاه ${timesWord(x.turns)}${x.last ? ` · آخرها اليوم ${dayNo(x.last)}` : ''}` : 'لم يتولّه بعد';
     const loadT = x.loadNames.length ? ` · عليه اليوم: ${x.loadNames.join('، ')}` : '';
-    return `<button class="pick${cur ? ' cur' : ''}" data-act="choose" data-mode="${mode}" data-sid="${x.s.id}" data-w="${w.id}"${a ? ` data-a="${a.id}"` : ''} ${x.present ? '' : 'disabled'}>
+    return `<button class="pick${cur ? ' cur' : ''}" data-act="choose" data-mode="${mode}" data-sid="${x.s.id}" data-w="${w.id}"${a ? ` data-a="${a.id}"` : ''} ${x.present && !busy ? '' : 'disabled'}>
       <span class="p-name">${esc(x.s.name)} ${badge}</span>
       <span class="p-sub${!reason && !x.turns ? ' zero' : ''}">${esc(reason || sub + loadT)}</span></button>`;
   }).join('');
@@ -2188,15 +2402,17 @@ function openPicker(ds, mode){
   const isOut = (mode === 'who' ? a?.who : a?.by) === GUEST;
   const guestBtn = mode === 'by' && a?.who === GUEST ? ''
     : `<button class="pick out${isOut ? ' cur' : ''}" data-act="guestSheet" data-mode="${mode}" data-w="${w.id}"${a ? ` data-a="${a.id}"` : ''}>
-      <span class="p-name">${I.plus} شيخ من خارج الجماعة</span>
-      <span class="p-sub">${isOut && a.guest ? esc(a.guest) + ' · ' : ''}إمامُ المسجد أو ضيف؛ يُسجَّل العمل ولا يُحسب على أحدٍ من الجماعة</span></button>`;
-  const nth = a ? rowsFor(d).find(r => r.a?.id === a.id)?.nth || 1 : 1;
+      <span class="p-name">${I.plus} ضيف أو زائر</span>
+      <span class="p-sub">${isOut && a.guest ? esc(a.guest) + ' · ' : ''}من خارج الجماعة؛ يُسجَّل العمل باسمه ولا يُحسب على أحدٍ من الجماعة</span></button>`;
+  const nth = a && !w.team ? rowsFor(d).find(r => r.a?.id === a.id)?.nth || 1 : 1;
   const nthT = nth > 1 ? ` (${nthWord(nth)})` : '';
   const extra = [];
-  if (mode === 'who' && a?.who) extra.push(`<button class="btn ghost" data-act="again" data-w="${w.id}">${I.plus} إعطاؤه مرة أخرى اليوم</button>`,
-    `<button class="btn ghost" data-act="clearWho" data-w="${w.id}" data-a="${a.id}">إلغاء التكليف</button>`);
-  if (a && (w.cat !== 'daily' || nth > 1)) extra.push(`<button class="btn ghost danger" data-act="removeRow" data-a="${a.id}">حذف ${nth > 1 ? 'هذه المرة' : 'هذا العمل'} من اليوم</button>`);
-  openSheet(mode === 'who' ? `من يُعطي «${w.name}»${nthT}؟` : `من أعطى «${w.name}»${nthT} بدلاً من ${nm(a.who, a)}؟`,
+  if (mode === 'who' && a?.who && !w.team) extra.push(`<button class="btn ghost" data-act="again" data-w="${w.id}">${I.plus} إعطاؤه مرة أخرى اليوم</button>`);
+  if (mode === 'who' && a?.who) extra.push(`<button class="btn ghost" data-act="clearWho" data-w="${w.id}" data-a="${a.id}">${w.team ? 'إفراغ هذه الخانة' : 'إلغاء التكليف'}</button>`);
+  if (a && !w.team && (w.cat !== 'daily' || nth > 1)) extra.push(`<button class="btn ghost danger" data-act="removeRow" data-a="${a.id}">حذف ${nth > 1 ? 'هذه المرة' : 'هذا العمل'} من اليوم</button>`);
+  const title = w.team ? (mode === 'who' ? `من في «${w.name}» اليوم؟` : `من قام بها بدلاً من ${nm(a.who, a)}؟`)
+    : mode === 'who' ? `من يُعطي «${w.name}»${nthT}؟` : `من أعطى «${w.name}»${nthT} بدلاً من ${nm(a.who, a)}؟`;
+  openSheet(title,
     items + guestBtn + (extra.length ? `<div class="sheet-actions">${extra.join('')}</div>` : ''));
 }
 
