@@ -93,7 +93,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 main{max-width:720px;margin:0 auto;padding:14px 16px 24px}
 
 .tabs{position:fixed;bottom:0;inset-inline:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabs-in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tabs-in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
 .tabs button{background:none;border:0;padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted);min-height:58px}
 .tabs button[aria-current=page]{color:var(--accent);font-weight:600}
 .tabs svg.i{width:24px;height:24px}
@@ -166,7 +166,7 @@ h2 small,h3 small{font-weight:500;color:var(--muted);font-size:14px}
 .note.no{color:var(--no)}
 .warn-t{color:var(--no);font-size:12px;font-weight:600}
 
-.empty{text-align:center;background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:28px 18px}
+.empty{text-align:center;background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:28px 18px;margin-bottom:18px}
 .empty h2{margin-bottom:6px}
 .empty p{margin:0 0 16px;color:var(--muted)}
 
@@ -302,16 +302,6 @@ a.btn{text-decoration:none;color:inherit}
 .hero b{display:block;font-family:var(--display);font-weight:700;font-size:28px;line-height:1.25;margin:2px 0}
 .hero-when{display:block;font-size:14px;opacity:.9;font-variant-numeric:tabular-nums}
 .hero .prog{background:color-mix(in srgb,var(--hero-ink) 22%,transparent);margin:12px 0 0}
-/* التنقّل بين الأيام في البطاقة: سهمان حول رقم اليوم، والضغط على الرقم يعود إلى اليوم الحالي */
-.hero-nav{display:flex;align-items:center;gap:8px;margin-top:4px}
-.hn{flex:none;width:42px;height:42px;border-radius:12px;border:0;padding:0;display:grid;place-items:center;cursor:pointer;background:color-mix(in srgb,var(--hero-ink) 15%,transparent);color:var(--hero-ink)}
-.hn:disabled{opacity:.3;cursor:default}
-.hn:focus-visible,.hn-mid:focus-visible{outline:2px solid var(--hero-ink);outline-offset:2px}
-.hn-mid{all:unset;box-sizing:border-box;flex:1;min-width:0;text-align:center;cursor:pointer;border-radius:10px;-webkit-tap-highlight-color:transparent}
-.hn-mid em{display:block;font-style:normal;font-size:12.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px;opacity:.95;margin-top:2px}
-.hero .hero-name{text-align:center}
-.day-head{margin:18px 2px 8px}
-.day-head h2{font-size:19px}
 .hero .prog i{background:var(--hero-ink)}
 /* مكان الجماعة في بطاقة الرأس: الاسم يفتح قائمة الأماكن، و«انتقلنا» يسجّل مسجداً جديداً */
 .hero-place{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--hero-ink) 22%,transparent)}
@@ -371,6 +361,17 @@ a.btn{text-decoration:none;color:inherit}
 .home-foot a{display:inline-flex;align-items:center;gap:5px;color:var(--accent);text-decoration:none;font-weight:600;padding:6px 10px;min-height:40px}
 .home-foot a svg.i{width:17px;height:17px}
 .guide-link + .guide-link{margin-top:-6px}
+.guide-link.hot{border-color:var(--accent);background:var(--accent-soft)}
+.share-day{margin-top:18px}
+.share-day h2{margin:0 0 2px}
+.share-day p{margin:0 0 10px}
+/* الأعمال النورانية: البند وعدده المحسوب */
+.nur{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.nur li{display:flex;align-items:baseline;gap:10px;padding:9px 12px;background:var(--bg);border-radius:12px;line-height:1.6}
+.nur li b{flex:1;min-width:0;font-weight:600}
+.nur li span{font-size:13.5px;color:var(--muted);text-align:end}
+.nur li span strong{color:var(--accent);font-variant-numeric:tabular-nums}
+.rd h3 + p{margin:0 0 4px}
 
 /* المواد المقروءة */
 .rd-btn{display:inline-grid;place-items:center;width:30px;height:30px;margin:-4px 0;border-radius:9px;border:0;background:var(--accent-soft);color:var(--accent);padding:0;flex:none}
@@ -535,6 +536,7 @@ header .install{animation:inst-pulse 1.8s ease-out infinite}
 
 <nav class="tabs" aria-label="الأقسام"><div class="tabs-in">
   <button data-act="goTab" data-tab="home"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V19a1 1 0 001 1h3.5v-5h3v5H17a1 1 0 001-1V9.5"/></svg>الرئيسية</button>
+  <button data-act="goTab" data-tab="today"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>اليوم</button>
   <button data-act="goTab" data-tab="report"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg>الكشف</button>
   <button data-act="goTab" data-tab="sheikhs"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.3.1 4 1.7 4.5 4.3"/></svg>المشايخ</button>
   <button data-act="goTab" data-tab="works"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg>الأعمال</button>
@@ -558,9 +560,11 @@ const KEY = 'rafiq-aldoat-v1';
 const CATS = [['daily','الأعمال اليومية'],['usul','الأصول'],['adab','الآداب'],['other','أعمال أخرى']];
 const CATNAME = Object.fromEntries(CATS);
 const CATSHORT = {daily:'اليومية',usul:'الأصول',adab:'الآداب',other:'أخرى'};
+const NUR_WORK = 'الأعمال النورانية لإخراج الجماعات';
 const DEFAULT_WORKS = [
   ['آداب المشورة','daily'],['حلقة التعليم','daily'],['كلام الظهر','daily'],['كلام العصر','daily'],
   ['آداب الجولة','daily'],['الإعلان','daily'],['البيان','daily'],['حياة الصحابة','daily'],['بيان الفجر','daily'],['الخدمة','daily'],
+  ['الأعمال النورانية لإخراج الجماعات','daily'],
   ['هدايات الخروج','usul'],['هدايات الرجوع','usul'],
   ['آداب حلقة التعليم','adab'],['آداب الزيارات','adab'],['آداب البيان','adab'],['آداب الخدمة','adab'],
   ['أسباب المحبة','adab'],['المساجد','adab'],['الوضوء','adab'],['الغسل','adab'],['الصلاة وسنن الجمعة','adab'],
@@ -596,6 +600,8 @@ const I = {
   moon: ic('<path d="M19.5 14.5A8 8 0 019.5 4.5a8 8 0 1010 10z"/>'),
   auto: ic('<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>'),
   edit: '<svg class="i pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
+  img: ic('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/>'),
+  home: ic('<path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V19a1 1 0 001 1h3.5v-5h3v5H17a1 1 0 001-1V9.5"/>'),
 };
 
 /* المبرمج: يظهر في «عن التطبيق» وفي ذيل الكشف المطبوع */
@@ -623,8 +629,9 @@ function timesWord(n){ return n === 1 ? 'مرة واحدة' : n === 2 ? 'مرت�
 function seed(){
   return { v:1, trip:{ name:'', start: todayStr(), days: 40 }, sheikhs: [], places: [],
     works: DEFAULT_WORKS.map(([name, cat]) => ({ id: uid(), name, cat,
-      ...(cat === 'daily' && name === 'الخدمة' ? { team: true } : {}), ...(cat === 'daily' && name === 'الإعلان' ? { opt: true } : {}) })),
-    asg: [], teamN: {}, amirs: [], mig: { khidma: 1, ilan: 1 }, lastBackup: null };
+      ...(cat === 'daily' && name === 'الخدمة' ? { team: true } : {}), ...(cat === 'daily' && name === 'الإعلان' ? { opt: true } : {}),
+      ...(cat === 'daily' && name === NUR_WORK ? { opt: true, nur: true } : {}) })),
+    asg: [], teamN: {}, amirs: [], mig: { khidma: 1, ilan: 1, nur: 1 }, lastBackup: null };
 }
 let storageOK = true;
 function load(){ try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch(e){ storageOK = false; return null; } }
@@ -654,6 +661,14 @@ function normalize(d){
       d.works.splice(i, 0, { id: uid(), name: 'الإعلان', cat: 'daily', opt: true });
     }
     d.mig.ilan = 1;
+  }
+  // «الأعمال النورانية» عملٌ يوميّ اختياري في آخر اليومية: من يتولّاه يذكّر الجماعة بها. مرةً واحدة كذلك
+  if (!d.mig.nur && Array.isArray(d.works)) {
+    if (!d.works.some(w => w.nur)) {
+      let i = -1; d.works.forEach((w, k) => { if (w.cat === 'daily') i = k; });
+      d.works.splice(i + 1, 0, { id: uid(), name: NUR_WORK, cat: 'daily', opt: true, nur: true });
+    }
+    d.mig.nur = 1;
   }
   return d;
 }
@@ -859,7 +874,7 @@ addEventListener('popstate', () => {
   let guide = false;
   if (namesPending() && confirm(NAMES_Q)) {
     const first = !S.sheikhs.length, n = addNames($('#names').value);
-    if (n) { save(); toast(`أُضيف ${countSheikhs(n)}`); if (first && !S.guideSeen) { guide = true; ui.tab = 'home'; } }
+    if (n) { save(); toast(`أُضيف ${countSheikhs(n)}`); if (first && !S.guideSeen) { guide = true; ui.tab = 'today'; } }
   }
   hideSheet(); render();
   if (guide) showGuide();
@@ -1003,58 +1018,112 @@ function devFoot(){
   return `<footer class="home-foot"><span>برمجة وتطوير</span><b>${DEV.name}</b>
     <a href="https://wa.me/${DEV.intl}?text=${encodeURIComponent('السلام عليكم، أستفسر عن تطبيق رفيق الدعاة')}" target="_blank" rel="noopener">${I.chat} للاستفسار عبر واتساب</a></footer>`;
 }
-/* الرئيسية: البطاقة الخضراء تتنقّل بين أيام الخروج، وتحتها أعمال اليوم المعروض قابلةً للتعديل.
-   live: اليوم المعروض هو اليوم الحالي (أو أقرب يومٍ إليه من أيام الخروج)؛ فيه وحده التنبيهات وأزرار التسجيل. */
+/* روابط الرئيسية: المواد، وهدايات الراجعين (تتقدّم في آخر ثلاثة أيام). والأعمال النورانية عملٌ يوميّ في الأعمال نفسها */
+function homeLinks(now){
+  const ending = now >= addDays(tripEnd(), -2);
+  const hid = `<button class="guide-link${ending ? ' hot' : ''}" data-act="hidayatSheet">${I.home}<span><b>هدايات الراجعين</b><small>${ending ? 'وقتها الآن: تُقرأ على الجماعة قبل الرجوع' : 'ما نرجع به إلى بيوتنا، وترتيب الجهد المقامي'}</small></span>${I.next}</button>`;
+  return `${ending ? hid : ''}
+  <button class="guide-link" data-act="libSheet">${I.book}<span><b>المواد المقروءة</b><small>ما يدرسه من يتولّى العمل قبل أن يقوم به</small></span>${I.next}</button>
+  ${ending ? '' : hid}`;
+}
+/* الرئيسية: البطاقة الخضراء لليوم الحالي، وتحتها خلاصة أعمال اليوم ومن عليها، ثم الخارجون */
 function viewHome(){
-  const now = todayStr(), d = ui.date, n = dayNo(d), D = S.trip.days;
-  const live = d === clampDate(now), act = live && now <= tripEnd(), isToday = d === now;
+  const now = todayStr(), t = clampDate(now), n = dayNo(t), D = S.trip.days, act = now <= tripEnd();
   const name = S.trip.name.trim() || 'الخروج في سبيل الله';
-  const tail = live && now < S.trip.start ? `يبدأ بعد ${daysWord(diffDays(now, S.trip.start))}`
-    : live && now > tripEnd() ? 'انتهى الخروج'
-    : isToday ? (D - n ? `بقي ${daysWord(D - n)}` : 'آخر يوم') : '';
-  const pct = Math.round(n / D * 100);
+  let when, pct;
+  if (now < S.trip.start) { when = `يبدأ ${wday(S.trip.start)} ${fmt(S.trip.start)}، بعد ${daysWord(diffDays(now, S.trip.start))}`; pct = 0; }
+  else if (now > tripEnd()) { when = `انتهى ${wday(tripEnd())} ${fmt(tripEnd())}`; pct = 100; }
+  else { const left = D - n; when = `${wday(t)} ${fmt(t)} · ${left ? `بقي ${daysWord(left)}` : 'آخر يوم'}`; pct = Math.round(n / D * 100); }
   const hero = `<section class="hero">
     <span class="hero-name">${esc(name)}</span>
-    <div class="hero-nav">
-      <button class="hn" data-act="prevDay" aria-label="اليوم السابق" ${n <= 1 ? 'disabled' : ''}>${I.prev}</button>
-      <button class="hn-mid" data-act="goToday"${live ? ' aria-label="اليوم الحالي"' : ''}><b>اليوم ${n} من ${D}</b>
-        <span class="hero-when">${wday(d)} ${fmt(d)}${tail ? ` · ${tail}` : ''}</span>${live ? '' : '<em>اضغط للعودة إلى اليوم</em>'}</button>
-      <button class="hn" data-act="nextDay" aria-label="اليوم التالي" ${n >= D ? 'disabled' : ''}>${I.next}</button>
-    </div>
+    <b>${now < S.trip.start ? 'لم يبدأ بعد' : now > tripEnd() ? 'انتهى الخروج' : `اليوم ${n} من ${D}`}</b>
+    <span class="hero-when">${when}</span>
     <div class="prog" role="progressbar" aria-label="ما مضى من الخروج" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
-    ${heroAmir(d, act)}${heroPlace(d, act)}
+    ${heroAmir(t, act)}${heroPlace(t, act)}
   </section>`;
   if (!S.sheikhs.length) return `${hero}
     <div class="empty"><h2>ابدأ بأسماء الخارجين</h2>
     <p>الخروج مضبوط على ${daysWord(D)} يبدأ ${wday(S.trip.start)} ${fmt(S.trip.start)}، ويمكن تغييره من الإعدادات.</p>
     <button class="btn primary" data-act="addSheikhs">${I.plus} أضف المشايخ</button></div>
-    <button class="guide-link" data-act="goTab" data-tab="guide">${I.help}<span><b>دليل الاستخدام</b><small>كيف تبدأ، وما يلزم كل يوم</small></span>${I.next}</button>
+    ${homeLinks(now)}
     ${devFoot()}`;
 
-  const pres = S.sheikhs.filter(s => presentOn(s, d)), away = S.sheikhs.filter(s => !presentOn(s, d));
-  const { rows, plan } = planFor(d);
+  const { rows, plan } = planFor(t);
   for (const [i, sid] of plan) rows[i].sug = sid;
   // الاختياري غير المنجز لا يدخل في العدّ، والمنجز منه يُحسب
   const doneN = rows.filter(r => r.a?.status === 'done').length, tot = rows.filter(counted).length;
-  const toMark = rows.filter(r => r.a?.who && r.a.status === 'pending').length;
-  // التنبيهات العاجلة فوق الأعمال وفي اليوم الحالي وحده؛ وتذكير النسخة الاحتياطية تحتها
+  const whoName = a => { const p = a?.by || a?.who; return p === GUEST ? (a.guest || 'ضيف') : p ? nm(p) : ''; };
+  const list = rows.map(({ w, a, sug }, i) => {
+    // الفريق سطرٌ واحد بأسمائه
+    if (w.team) {
+      if (rows[i - 1]?.w.id === w.id) return '';
+      const rs = rows.filter(r => r.w.id === w.id), dn = rs.filter(r => r.a?.status === 'done').length;
+      const names = rs.map(r => whoName(r.a)).filter(Boolean);
+      const k = dn === rs.length ? 'ok' : 'pd';
+      return `<li class="hw ${k}"><span class="hw-st" aria-label="${k === 'ok' ? 'أُنجز' : 'لم يُعلَّم'}">${k === 'ok' ? I.check : ''}</span>
+        <span class="hw-name">${esc(w.name)}</span><span class="hw-who${names.length ? '' : ' none'}">${names.length ? esc(names.join('، ')) : 'لم يُعيَّن'}${names.length < rs.length && names.length ? ` <small>(${names.length} من ${rs.length})</small>` : ''}</span></li>`;
+    }
+    const st = a?.status || 'pending', by = a?.by, who = by || a?.who;
+    const k = by ? 'sw' : st === 'done' ? 'ok' : st === 'missed' ? 'no' : 'pd';
+    const icon = { sw: I.swap, ok: I.check, no: I.x, pd: '' }[k];
+    const label = { sw: 'استُبدل', ok: 'أُنجز', no: 'لم يُنجز', pd: 'لم يُعلَّم' }[k];
+    return `<li class="hw ${k}"><span class="hw-st" title="${label}" aria-label="${label}">${icon}</span>
+      <span class="hw-name">${esc(w.name)}${w.opt ? ' <small class="muted">(اختياري)</small>' : ''}</span><span class="hw-who${who ? '' : sug ? ' sug' : ' none'}">${who ? esc(who === GUEST ? (a.guest || 'من خارج الجماعة') : nm(who)) : sug && st !== 'missed' ? `مقترح: ${esc(nm(sug))}` : 'لم يُعيَّن'}</span></li>`;
+  }).join('');
+  const pres = S.sheikhs.filter(s => presentOn(s, t)), away = S.sheikhs.filter(s => !presentOn(s, t));
   return `${storageBanner()}${hero}
-  ${live ? moveBanner(now) + yesterdayBanner(d) : ''}
-  <div class="h-head day-head"><h2>${live ? 'أعمال اليوم' : `أعمال اليوم ${n}`}</h2><span class="small muted">أُنجز <b>${doneN}</b> من ${tot}</span></div>
+  ${moveBanner(now)}${yesterdayBanner(t)}${backupBanner()}
+  <section class="panel">
+    <div class="h-head"><h2>أعمال اليوم</h2><span class="small muted">أُنجز <b>${doneN}</b> من ${tot}</span></div>
+    <div class="prog" role="progressbar" aria-label="ما أُنجز من أعمال اليوم" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${doneN}"><i style="width:${tot ? Math.round(doneN / tot * 100) : 0}%"></i></div>
+    <ul class="hws">${list}</ul>
+    <button class="btn primary block" data-act="openToday">${doneN >= tot && tot ? 'افتح أعمال اليوم' : 'وزّع وعلّم أعمال اليوم'} ${I.next}</button>
+  </section>
+  <section class="panel">
+    <div class="h-head"><h2>الخارجون</h2><span class="small muted">حاضر <b>${pres.length}</b> من ${S.sheikhs.length}</span></div>
+    <ul class="people">${pres.map(s => `<li><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button>${amirOn(t)?.sid === s.id ? '<span class="tag">الأمير</span>' : ''}</li>`).join('')}</ul>
+    ${away.length ? `<ul class="people away">${away.map(s => `<li><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button><span class="small">${esc(absenceReason(s, t))}</span></li>`).join('')}</ul>` : ''}
+    <p class="small muted" style="margin:10px 0 0">اضغط الاسم لترى ما أدّاه في الخروج.</p>
+  </section>
+  ${homeLinks(now)}
+  ${devFoot()}`;
+}
+
+/* اليوم: التنقّل بين الأيام، وتوزيع الأعمال وتعليمها، ومشاركتها */
+function viewToday(){
+  if (!S.sheikhs.length) return `<div class="empty">
+    <h2>ابدأ بأسماء الخارجين</h2>
+    <p>الخروج مضبوط على ${daysWord(S.trip.days)} يبدأ ${wday(S.trip.start)} ${fmt(S.trip.start)}، ويمكن تغييره من الإعدادات.</p>
+    <button class="btn primary" data-act="addSheikhs">${I.plus} أضف المشايخ</button></div>`;
+  const d = ui.date, n = dayNo(d);
+  const pres = S.sheikhs.filter(s => presentOn(s, d));
+  const away = S.sheikhs.filter(s => !presentOn(s, d));
+  const { rows, plan } = planFor(d);
+  for (const [i, sid] of plan) rows[i].sug = sid;
+  const doneN = rows.filter(r => r.a?.status === 'done').length, tot = rows.filter(counted).length;
+  const isToday = d === todayStr();
+  const yBanner = isToday ? yesterdayBanner(d) : '';
+  const toMark = rows.filter(r => r.a?.who && r.a.status === 'pending').length;
+  const place = placeOn(d);
+  return `${storageBanner()}
+  <div class="daybar">
+    <button class="ic" data-act="prevDay" aria-label="اليوم السابق" ${n <= 1 ? 'disabled' : ''}>${I.prev}</button>
+    <button class="dayinfo" data-act="goToday"><b>اليوم ${n} من ${S.trip.days}</b><span>${wday(d)} ${fmt(d)}</span>${isToday ? '' : '<em>اضغط للعودة إلى اليوم</em>'}</button>
+    <button class="ic" data-act="nextDay" aria-label="اليوم التالي" ${n >= S.trip.days ? 'disabled' : ''}>${I.next}</button>
+  </div>
   <div class="prog" role="progressbar" aria-label="ما أُنجز من أعمال اليوم" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${doneN}"><i style="width:${tot ? Math.round(doneN / tot * 100) : 0}%"></i></div>
-  <div class="meta"><span>الحاضرون <b>${pres.length}</b> من ${S.sheikhs.length}</span>
+  <div class="meta">${place ? `<button class="chip pl-chip" data-act="placesSheet" aria-label="أماكن الخروج: ${esc(place.name)}">${I.pin}${esc(place.name)}</button>` : ''}<span>أُنجز <b>${doneN}</b> من ${tot}</span><span>الحاضرون <b>${pres.length}</b> من ${S.sheikhs.length}</span>
     ${away.map(s => `<span class="chip warn">${esc(s.name)}: ${esc(absenceReason(s, d))}</span>`).join('')}</div>
-  ${firstHint()}
+  ${yBanner}${backupBanner()}${firstHint()}
   <div class="tools noprint">
     ${plan.size ? `<button class="btn" data-act="fillAll">${I.magic} اعتمد الكل <span class="cnt">${plan.size}</span></button>` : ''}
     <button class="btn" data-act="addWork">${I.plus} إضافة عمل</button>
     ${toMark ? `<button class="btn ok-btn" data-act="markAllDone">${I.check} علّم الباقي منجزاً <span class="cnt">${toMark}</span></button>` : ''}
   </div>
   <ul class="rows">${rowsHTML(rows)}</ul>
-  ${backupBanner()}
-  <button class="guide-link" data-act="libSheet">${I.book}<span><b>المواد المقروءة</b><small>ما يدرسه من يتولّى العمل قبل أن يقوم به</small></span>${I.next}</button>
-  <button class="guide-link" data-act="goTab" data-tab="guide">${I.help}<span><b>دليل الاستخدام</b><small>كل ما في التطبيق، خطوةً خطوة</small></span>${I.next}</button>
-  ${devFoot()}`;
+  <section class="panel share-day noprint"><h2>شارك أعمال اليوم ${n}</h2>
+    <p class="small muted">من على أي عمل، لترسلها إلى مجموعة الجماعة.</p>
+    <div class="grid2"><button class="btn" data-act="shareDayText">${I.chat} نصّ واتساب</button><button class="btn" data-act="shareDayImg">${I.img} صورة</button></div></section>`;
 }
 
 /* ---------- الكشف ---------- */
@@ -1115,7 +1184,8 @@ function viewReport(){
   return `<h2 class="print-title">كشف الأعمال حتى اليوم ${ui.repDay} من ${S.trip.days} — ${wday(U)} ${fmt(U)}</h2>
   <p class="print-title print-sub">${S.trip.name.trim() ? esc(S.trip.name.trim()) + ' · ' : ''}بدأ الخروج ${fmt(S.trip.start)} · طُبع ${fmt(todayStr())}</p>
   ${amirLine(U)}
-  <div class="bar noprint"><h2>الكشف</h2><button class="btn" data-act="print">${I.print} طباعة</button></div>
+  <div class="bar noprint"><h2>الكشف</h2><button class="btn primary" data-act="print">${I.print} حفظ PDF</button></div>
+  <p class="hint scr noprint" style="margin:-6px 2px 10px">تفتح نافذة الطباعة: اختر «حفظ كملف PDF» (أو «مشاركة» على آيفون) لترسله أو تحفظه، أو اختر الطابعة.</p>
   <div class="rep-ctl noprint">
     <label class="pick-sel"><span class="ps-ic">${I.cal}</span>
       <span class="ps-txt"><small>الكشف حتى</small><b>اليوم ${ui.repDay} من ${S.trip.days} · ${wday(U)} ${fmtS(U)}</b></span>${I.chev}
@@ -1126,7 +1196,7 @@ function viewReport(){
       <option value="">اختر عملاً…</option>
       ${CATS.map(([c, l]) => { const ws2 = S.works.filter(w => w.cat === c); return ws2.length ? `<optgroup label="${l}">${ws2.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('')}</optgroup>` : ''; }).join('')}
     </select></label></div>
-  ${anyDone ? '' : '<div class="banner noprint"><span>لم يُعلَّم أي عمل منجزاً حتى هذا اليوم. الكشف يعدّ ما أُنجز فقط، بزر الصح بجانب كل عمل في الرئيسية.</span></div>'}
+  ${anyDone ? '' : '<div class="banner noprint"><span>لم يُعلَّم أي عمل منجزاً حتى هذا اليوم. الكشف يعدّ ما أُنجز فقط، بزر الصح بجانب كل عمل في شاشة اليوم.</span></div>'}
   <div class="seg noprint" role="group" aria-label="القسم">${seg}</div>
   <h2 class="sec print-title">${CATNAME[ui.repCat]}</h2>
   ${matrix}
@@ -1282,7 +1352,7 @@ function readSheikhForm(){
 function viewWorks(){
   const used = id => S.asg.filter(a => a.workId === id && a.status === 'done').length;
   return `<div class="bar"><h2>الأعمال</h2><button class="btn primary" data-act="newWork">${I.plus} عمل</button></div>
-  <p class="small muted" style="margin:0">الأعمال اليومية تظهر في الرئيسية كل يوم. وغيرها يُضاف لليوم من زر «إضافة عمل».<br>اضغط اسم أي عمل لتغيير اسمه أو قسمه أو حذفه.</p>
+  <p class="small muted" style="margin:0">الأعمال اليومية تظهر في شاشة اليوم كل يوم. وغيرها يُضاف لليوم من زر «إضافة عمل».<br>اضغط اسم أي عمل لتغيير اسمه أو قسمه أو حذفه.</p>
   ${CATS.map(([c, label]) => {
     const ws = S.works.filter(w => w.cat === c);
     if (!ws.length && c === 'other') return '';
@@ -1478,20 +1548,21 @@ const GUIDE = [
     <li>من التحق متأخراً أو رجع قبل الجماعة: اضغط اسمه واختر «مدة خاصة»؛ فلا يُوزَّع عليه خارجها.</li>
     <li>قائمة الأعمال جاهزة؛ ويمكن تعديلها من <b>الأعمال</b>.</li></ol>`],
   ['كل يوم: التوزيع والتعليم', `<ol>
-    <li>أعمال اليوم في <b>الرئيسية</b> تحت البطاقة الخضراء. في كل عملٍ فارغ يظهر <b>«مقترح: فلان»</b>: شيخٌ حاضر لم يتولّه بعد، أو من تولّاه أقلّ من غيره، ولا يُقترح واحدٌ لأعمالٍ كثيرة. اضغط <b>«اعتمد الكل»</b> لتوزيعها كلها، أو اضغط اسم المقترح لتختار غيره.</li>
+    <li>افتح <b>اليوم</b>. في كل عملٍ فارغ يظهر <b>«مقترح: فلان»</b>: شيخٌ حاضر لم يتولّه بعد، أو من تولّاه أقلّ من غيره، ولا يُقترح واحدٌ لأعمالٍ كثيرة. اضغط <b>«اعتمد الكل»</b> لتوزيعها كلها، أو اضغط اسم المقترح لتختار غيره.</li>
     <li>لتغيير أحدهم اضغط اسمه واختر غيره.</li>
     <li><b>بعد أن يُؤدّى العمل اضغط ${I.check} بجانبه.</b> هذا أهمّ زر في التطبيق: الكشف لا يحسب إلا ما عُلِّم.</li>
     <li>إن أُدّيت الأعمال كلها كما وُزّعت فاضغط <b>«علّم الباقي منجزاً»</b> مرة واحدة.</li>
-    <li>نسيتَ يوماً؟ تنقّل بالسهمين في البطاقة الخضراء وعلّمه، ثم اضغط رقم اليوم لتعود إلى اليوم الحالي؛ وتنبّهك الرئيسية إن بقي في الأمس شيء.</li></ol>`],
+    <li>نسيتَ يوماً؟ تنقّل بالسهمين أعلى شاشة «اليوم» وعلّمه، ثم اضغط رقم اليوم لتعود إلى اليوم الحالي؛ وتنبّهك الرئيسية إن بقي في الأمس شيء.</li>
+    <li>لترسل أعمال اليوم إلى مجموعة الجماعة: أسفل شاشة «اليوم» زرّا <b>«نصّ واتساب»</b> و<b>«صورة»</b>. والكشف يُحفظ PDF من زرّه أعلى شاشة الكشف.</li></ol>`],
   ['إن تغيّر شيء', `<ul>
     <li>${I.swap} <b>أعطاه غيره:</b> إن أعطى العمل شيخٌ آخر بدلاً ممن وُزّع عليه؛ فيُحسب لمن أعطاه.</li>
     <li>${I.x} <b>لم يُنجز:</b> إن لم يُؤدَّ العمل؛ فلا يُحسب لأحد.</li>
     <li><b>ضيف أو زائر من خارج الجماعة</b>: عند اختيار الشيخ اختر «ضيف أو زائر» واكتب اسمه. يُعدّ العمل منجزاً ولا يُحسب لأحدٍ من الجماعة.</li>
-    <li><b>عمل من الأصول أو الآداب:</b> زر «إضافة عمل» في الرئيسية.</li>
+    <li><b>عمل من الأصول أو الآداب:</b> زر «إضافة عمل» في شاشة اليوم.</li>
     <li><b>عملٌ يُعطى أكثر من مرة في اليوم</b> (كآداب الجولة قبل جولتين): بعد اختيار الشيخ الأول اضغط «${I.plus}مرة أخرى» على سطر الأدب، أو اضغط اسم الشيخ ثم «إعطاؤه مرة أخرى اليوم» لأي عمل، فيُضاف سطرٌ باسم «المرة الثانية» ويُقترح له شيخٌ آخر. ولحذف مرةٍ زائدة: اضغط اسم شيخها ثم «حذف هذه المرة من اليوم».</li>
     <li><b>الخدمة:</b> آخر الأعمال اليومية، يتولّاها فريقٌ من الجماعة لأمور الطعام والشراب والتجهيز طوال اليوم. عدد خاناتها واحدٌ لكل خمسة حاضرين تقريباً، وتعدّله لذلك اليوم بزرّي − و+ على بطاقتها. ويُحسب لكلّ من خدم عملٌ واحد، ومادّتها المقروءة «آداب الخدمة».</li></ul>`],
   ['المواد المقروءة', `<ul>
-    <li>بجانب بعض الأعمال في الرئيسية أيقونة ${I.book}: اضغطها لتقرأ مادة العمل: ما هو، وآدابه، ومن أدلّته.</li>
+    <li>بجانب بعض الأعمال في شاشة اليوم أيقونة ${I.book}: اضغطها لتقرأ مادة العمل: ما هو، وآدابه، ومن أدلّته.</li>
     <li>زرّ <b>«أرسلها على واتساب»</b> يرسلها لمن سيتولّى العمل ليقرأها قبل موعده.</li>
     <li>وكلّ المواد مجموعةٌ في <b>الرئيسية ← المواد المقروءة</b>.</li></ul>`],
   ['أماكن الخروج', `<ul>
@@ -2020,7 +2091,7 @@ const READING_ALIAS = {
 };
 const readingKey = name => { const n = String(name || '').trim(); return READING[n] ? n : READING_ALIAS[n]; };
 const readingAlso = key => Object.keys(READING_ALIAS).filter(a => READING_ALIAS[a] === key);
-const readingOf = w => w && readingKey(w.name);
+const readingOf = w => w && (w.nur ? NUR_WORK : readingKey(w.name));
 function readingText(name){
   const r = READING[name];
   return [`*${name}*`, '', r.about, '', '*الآداب:*', ...r.points.map(p => `• ${p}`), '', '*من الأدلة:*',
@@ -2042,7 +2113,183 @@ function readingSheet(name){
 }
 function libSheet(){
   openSheet('المواد المقروءة', `<p class="small muted" style="margin:0 0 10px">مادةٌ قصيرة لكل عمل، يقرؤها من يتولّاه قبل أن يقوم به.</p>
-    <ul class="cards">${Object.keys(READING).map(n => `<li><button class="card s-card" data-act="openReading" data-name="${esc(n)}">${I.book}<span class="grow"><b>${esc(n)}</b><span class="small muted">${esc(READING[n].about)}</span></span>${I.next}</button></li>`).join('')}</ul>`);
+    <ul class="cards">${Object.keys(READING).map(n => `<li><button class="card s-card" data-act="openReading" data-name="${esc(n)}">${I.book}<span class="grow"><b>${esc(n)}</b><span class="small muted">${esc(READING[n].about)}</span></span>${I.next}</button></li>`).join('')}
+    <li><button class="card s-card" data-act="hidayatSheet">${I.home}<span class="grow"><b>هدايات الراجعين</b><span class="small muted">تُقرأ على الجماعة في آخر أيام الخروج قبل الرجوع.</span></span>${I.next}</button></li></ul>`);
+}
+
+/* ---------- هدايات الراجعين ----------
+   نصٌّ أرسله صاحب التطبيق، بلفظه؛ فُصل العنوان عن جملته الأولى حيث اتّصلا. [العنوان، تمهيدٌ أو '', البنود] */
+const HIDAYAT = [
+  ['أولاً: شكر الله على نعمة الخروج', '', [
+    'الخروج في سبيل الله نعمة وتوفيق من الله تستوجب الشكر.',
+    'شكر هذه النعمة يكون بإنفاق الوقت والمال والقدرات في نصرة الدين.',
+    'خيرية هذه الأمة بقيامها بالدعوة والأمر بالمعروف والنهي عن المنكر.']],
+  ['ثانياً: مقاصد الخروج في سبيل الله', 'نخرج لتحقيق ثلاثة مقاصد:', [
+    'تزكية النفس واكتساب الصفات التي ترضي الله.',
+    'تعلم جهد النبي ﷺ وطريقته في الدعوة.',
+    'تكوين الاستعداد للالتزام بالدين والاستقامة عليه حتى الموت.']],
+  ['ثالثاً: أهمية الجهد المقامي', '', [
+    'الرجوع من الخروج ليس انتهاءً للجهد، بل انتقال إلى الجهد في الأهل والبيت والمسجد والقرية.',
+    'إقامة بيئة إيمانية تعين الناس على التمسك بالدين.',
+    'إحياء أعمال الأنبياء في أنفسنا وأهلينا ومجتمعنا.',
+    'الجهد الصحيح يثمر الصبر والرحمة والشفقة وحب الخير وزيادة الإيمان.',
+    'لا نيأس من ضعف الأحوال، بل نواصل الجهد ونسأل الله الهداية.']],
+  ['رابعاً: ترتيب الحياة للجهد المقامي', 'ترتيب الأوقات يكون على ثلاثة مستويات:', [
+    'يومياً: المشورة والتعليم والتعمير والزيارات.',
+    'أسبوعياً: جولة مقامية وجولة انتقالية.',
+    'شهرياً: الخروج في سبيل الله لمدة 72 ساعة.',
+    'ونرتب أشغال الدنيا بحيث لا تتعارض مع أوقات الدعوة.']],
+  ['خامساً: خمسة أشياء نرجع بها إلى بيوتنا', '', [
+    'فكر الآخرة.',
+    'متابعة النبي ﷺ في سنن العادة والعبادة والأخلاق.',
+    'حب الخير لكل مسلم.',
+    'الاهتمام بالدعوة والمذاكرات الإيمانية.',
+    'حياة النيابة، أي حمل مسؤولية الدعوة بعد الرجوع.']],
+  ['سادساً: تكوين خمس بيئات إيمانية في بيوتنا', '', [
+    'بيئة الدعوة والمذاكرات لتجديد الإيمان.',
+    'بيئة العبادة للنساء والأولاد.',
+    'بيئة التعليم والتعلم بحلقة يومية.',
+    'بيئة الذكر والدعاء والمحافظة على الأذكار.',
+    'بيئة التربية وإصلاح النفوس.']],
+  ['سابعاً: أعمال المعاشرة', 'الدعوة وحدها لا تكفي دون حسن المعاشرة، ومن أعمالها:', [
+    'إفشاء السلام وإطعام الطعام.',
+    'زيارة المرضى واتباع الجنائز.',
+    'إعانة المسلمين وأداء حقوق الجيران.',
+    'التحلي بحسن الأخلاق والعفو والصفح والإحسان.']],
+  ['ثامناً: علامات صلاح النفس وثمرة الجهد', 'ثلاث علامات ينبغي أن نتفقدها في حياتنا:', [
+    'زيادة اليقين بالله بعد الأعمال.',
+    'زيادة محبة العمل وأهله والاستقامة عليه.',
+    'زيادة الشوق إلى لقاء الله والاستعداد للآخرة.']],
+  ['تاسعاً: المداومة والاستقامة', '', [
+    'تخصيص وقت يومي للجهد، والأصل التوسع فيه بحسب الاستطاعة، وأقل ما ذُكر ساعتان ونصف.',
+    'المحافظة على المشورة والتفريغ اليومي والتعليم في المسجد والبيت.',
+    'المداومة أهم من العمل المنقطع؛ فالعمل القليل المستمر يثمر في الحياة.',
+    'نقوم بالدعوة لأنها حاجتنا نحن قبل أن تكون حاجة الآخرين.']],
+  ['عاشراً: النوايا عند الرجوع', '', [
+    'أن نكون عوناً للجهد ولأحبابنا.',
+    'أن نعزم على إقامة الأمة على الدعوة.',
+    'أن نجعل جهد النبي ﷺ في مقدمة اهتمامات حياتنا.',
+    'أن نخرج حياة الكفر من أخلاقنا ومعاملاتنا وندخل حياة النبي ﷺ في جميع شؤوننا.']],
+  ['الحادي عشر: الهمّ بأمر الأمة والشفقة عليها', '', [
+    'لا نكتفي بالقيام بالعمل، بل نحمل هم هداية الأمة وخروجها من الغفلة.',
+    'نتصف بالتواضع والشفقة والرحمة بالناس.',
+    'نكثر من الدعاء والاستغفار واتهام النفس بالتقصير.',
+    'نرتب حياتنا للخروج، ونجعل نيتنا عند الرجوع أن نخرج مرة أخرى.']],
+];
+function hidayatSheet(){
+  openSheet('هدايات الراجعين', `<article class="rd">
+    <p class="rd-about">تُقرأ على الجماعة في آخر أيام الخروج، ليرجع كلٌّ إلى بيته وقد عرف ما يحمله معه.</p>
+    ${HIDAYAT.map(([h, lead, pts]) => `<h3>${esc(h)}</h3>${lead ? `<p>${esc(lead)}</p>` : ''}<ul class="rd-points">${pts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`).join('')}
+  </article>
+  <div class="sheet-actions"><button class="btn primary" data-act="shareHidayat">${I.chat} أرسلها على واتساب</button></div>`);
+  $('#sheet-body').scrollTop = 0; document.querySelector('.sheet-card').scrollTop = 0;
+}
+const hidayatText = () => ['*هدايات الراجعين*', '',
+  ...HIDAYAT.flatMap(([h, lead, pts]) => [`*${h}*`, ...(lead ? [lead] : []), ...pts.map(p => `• ${p}`), '']), '— من تطبيق رفيق الدعاة'].join('\n');
+
+/* ---------- الأعمال النورانية لإخراج الجماعات ----------
+   تذكيرٌ يوميّ للجميع، لا متابعةَ ولا تعليم: [البند، ما لكل خارج (N عدد الحاضرين) أو null] */
+const NUR = [
+  ['الدعاء', null],
+  ['آية الكرسي', N => ({ each: '10 مرات لكل خارج', total: N && 10 * N })],
+  ['قراءة سورة يس', N => ({ each: N ? yasinShare(N) : '40 مرة تُوزَّع على الخارجين', total: 40 })],
+  ['تلاوة أجزاء القرآن', null],
+  ['الاستغفار', N => ({ each: '1000 مرة لكل خارج', total: N && 1000 * N })],
+  ['الصلاة على النبي ﷺ', N => ({ each: '1000 مرة لكل خارج', total: N && 1000 * N })],
+  ['الأذكار الصباحية والمسائية', null],
+  ['صلاة الضحى', () => ({ each: '4 أو 6 أو 8 ركعات' })],
+  ['قيام الليل', null],
+];
+/* يس 40 مرة على N: كم على كل واحد */
+function yasinShare(N){
+  const q = Math.floor(40 / N), r = 40 % N;
+  const t = k => k === 1 ? 'مرة' : k === 2 ? 'مرتان' : `${k} مرات`;
+  if (!q) return `مرة واحدة على 40 منهم`;
+  return r ? `${t(q + 1)} على ${r} منهم، و${t(q)} على الباقين` : `${t(q)} على كل خارج`;
+}
+const nurNum = n => n.toLocaleString('ar-EG-u-nu-latn');
+const menWord = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${many}`;
+function nurItems(d){
+  const N = S.sheikhs.filter(s => presentOn(s, d)).length;
+  return { N, items: NUR.map(([name, f]) => ({ name, ...(f ? f(N) : {}) })) };
+}
+/* تُفتح من أيقونة الكتاب بجانب العمل؛ والأعداد على حاضري اليوم المعروض */
+function nurSheet(d = clampDate(todayStr())){
+  const { N, items } = nurItems(d);
+  openSheet(NUR_WORK, `<p class="small muted" style="margin:0 0 10px">عملٌ يوميّ اختياري: من يتولّاه يذكّر الجماعة بها في مجلسٍ من مجالس اليوم، ترغيباً فيها لا متابعةً. ولا يُنقص من إنجاز اليوم إن لم يُؤدَّ.${N ? ` الأعداد محسوبة على ${menWord(N, 'حاضرٍ واحد', 'حاضرَين', 'حاضرين', 'حاضراً')}.` : ''}</p>
+    <ul class="nur">${items.map(x => `<li><b>${esc(x.name)}</b>${x.each ? `<span>${esc(x.each)}${x.total ? `<br>المجموع <strong>${nurNum(x.total)}</strong>` : ''}</span>` : ''}</li>`).join('')}</ul>`);
+}
+
+/* ---------- مشاركة أعمال اليوم: نصّاً وصورة ---------- */
+function dayExport(d){
+  const rows = rowsFor(d), out = [];
+  const whoOf = a => { const p = a?.by || a?.who; return p === GUEST ? (a.guest || 'ضيف') : p ? nm(p) : ''; };
+  rows.forEach((r, i) => {
+    if (r.w.team) {
+      if (rows[i - 1]?.w.id === r.w.id) return;
+      const names = rows.filter(x => x.w.id === r.w.id).map(x => whoOf(x.a)).filter(Boolean);
+      return out.push({ work: r.w.name, who: names.join('، '), done: rows.filter(x => x.w.id === r.w.id).every(x => x.a?.status === 'done') });
+    }
+    out.push({ work: r.w.name + (r.of > 1 ? ` (${ORD[r.nth] || r.nth})` : ''), who: whoOf(r.a), done: r.a?.status === 'done', opt: r.w.opt });
+  });
+  const x = amirOn(d), p = placeOn(d);
+  return { title: `أعمال اليوم ${dayNo(d)} من ${S.trip.days}`, date: `${wday(d)} ${fmt(d)}`,
+    amir: x ? nm(x.sid) : '', place: p ? p.name + (p.area ? ` (${p.area})` : '') : '', list: out,
+    missing: out.filter(o => !o.who).length };
+}
+function dayText(d){
+  const e = dayExport(d);
+  return [`*${e.title}*`, e.date, ...(e.amir ? [`الأمير: ${e.amir}`] : []), ...(e.place ? [`المسجد: ${e.place}`] : []), '',
+    ...e.list.map(o => `• ${o.work}${o.opt ? ' (اختياري)' : ''}: ${o.who || '—'}${o.done ? ' ✓' : ''}`),
+    '', '— من تطبيق رفيق الدعاة'].join('\n');
+}
+/* صورةٌ بعرض 1080 تُرسم على canvas بخطّ التطبيق */
+async function dayImage(d){
+  const e = dayExport(d), W = 1080, P = 64, RH = 92;
+  await Promise.all(['400', '600', '700'].map(w => document.fonts.load(`${w} 32px "Plex Arabic"`, 'أعمال'))).catch(() => {});
+  await document.fonts.load('40px "KOMission"', 'أعمال').catch(() => {});
+  const cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue(k).trim();
+  const head = 280 + (e.amir || e.place ? 60 : 0), H = head + e.list.length * RH + 140;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.direction = 'rtl'; g.textBaseline = 'middle';
+  if (!g.roundRect) g.roundRect = function (x, y, w, h){ this.rect(x, y, w, h); };
+  const F = (w, s, fam = '"Plex Arabic"') => { g.font = `${w} ${s}px ${fam}, system-ui, sans-serif`; };
+  const T = (s, x, y, align = 'right') => { g.textAlign = align; g.fillText(ligText(s), x, y); };
+  g.fillStyle = v('--bg') || '#f6f4ee'; g.fillRect(0, 0, W, H);
+  g.fillStyle = v('--hero') || '#2f5d45'; g.beginPath(); g.roundRect(P / 2, P / 2, W - P, head - P / 2, 36); g.fill();
+  g.fillStyle = v('--hero-ink') || '#fff';
+  F(400, 30); T(S.trip.name.trim() || 'الخروج في سبيل الله', W - P - 16, 92);
+  F(700, 62, '"KOMission"'); T(e.title, W - P - 16, 165);
+  F(500, 32); T(e.date, W - P - 16, 232);
+  if (e.amir || e.place) { F(500, 30); T([e.amir && `الأمير: ${e.amir}`, e.place && `المسجد: ${e.place}`].filter(Boolean).join('   ·   '), W - P - 16, 290); }
+  let y = head + 20;
+  e.list.forEach((o, i) => {
+    g.fillStyle = v('--card') || '#fff'; g.beginPath(); g.roundRect(P / 2, y, W - P, RH - 12, 22); g.fill();
+    const mid = y + (RH - 12) / 2, work = o.work + (o.opt ? ' (اختياري)' : '');
+    g.fillStyle = v('--ink') || '#1d2420'; F(600, 34); T(work, W - P - 8, mid);
+    // الاسم يصغر حتى يتّسع بجانب العمل، ثم يُقصّ بنقاط إن لم يتّسع
+    const room = W - 2 * P - 16 - g.measureText(ligText(work)).width - 36;
+    let who = (o.who || 'لم يُعيَّن') + (o.done ? '  ✓' : ''), s = 32;
+    g.fillStyle = o.who ? (v('--accent') || '#2f5d45') : (v('--muted') || '#888');
+    for (F(o.who ? 600 : 400, s); s > 22 && g.measureText(ligText(who)).width > room; ) F(o.who ? 600 : 400, s -= 2);
+    while (who.length > 2 && g.measureText(ligText(who)).width > room) who = who.slice(0, -2) + '…';
+    T(who, P + 8, mid, 'left');
+    y += RH;
+  });
+  g.fillStyle = v('--muted') || '#888'; F(400, 26); T('رفيق الدعاة', W / 2, H - 60, 'center');
+  return new Promise(res => c.toBlob(res, 'image/png'));
+}
+async function shareFile(file, title){
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(file), a = document.createElement('a');
+  a.href = url; a.download = file.name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000); toast('حُفظت الصورة في التنزيلات');
+}
+async function shareText(text){
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }
 
 function viewGuide(){
@@ -2053,8 +2300,7 @@ function viewGuide(){
     <a class="btn primary block" href="https://wa.me/${DEV.intl}?text=${encodeURIComponent('السلام عليكم، عندي سؤال عن تطبيق رفيق الدعاة')}" target="_blank" rel="noopener">${I.chat} واتساب</a></div>`;
 }
 
-// «اليوم» دُمج في الرئيسية؛ يبقى الاسم لما قد يُطلب به من مكانٍ قديم
-const VIEWS = { home: viewHome, guide: viewGuide, today: viewHome, report: viewReport, sheikhs: viewSheikhs, works: viewWorks, settings: viewSettings };
+const VIEWS = { home: viewHome, guide: viewGuide, today: viewToday, report: viewReport, sheikhs: viewSheikhs, works: viewWorks, settings: viewSettings };
 
 /* ============ لاقطات الإدخال الحيّ ============ */
 const LIVE = {
@@ -2091,7 +2337,7 @@ const LIVE = {
 
 /* ============ الأفعال ============ */
 const A = {
-  goTab(ds){ ui.tab = ds.tab === 'today' ? 'home' : ds.tab; if (sheetOpen) closeSheet(); render(); scrollTo(0, 0); },
+  goTab(ds){ ui.tab = ds.tab; if (sheetOpen) closeSheet(); render(); scrollTo(0, 0); },
   closeSheet(){
     if (namesPending() && confirm(NAMES_Q)) return A.saveNames();
     closeSheet();
@@ -2099,10 +2345,24 @@ const A = {
   prevDay(){ if (dayNo(ui.date) > 1) { ui.date = addDays(ui.date, -1); render(); } },
   nextDay(){ if (dayNo(ui.date) < S.trip.days) { ui.date = addDays(ui.date, 1); render(); } },
   goToday(){ ui.date = clampDate(todayStr()); render(); },
-  openToday(){ ui.date = clampDate(todayStr()); A.goTab({ tab: 'home' }); },
+  openToday(){ ui.date = clampDate(todayStr()); A.goTab({ tab: 'today' }); },
   setTheme(ds){ applyTheme(ds.theme); render(); },
-  openReading(ds){ readingSheet(readingKey(ds.name || work(ds.w)?.name)); },
+  openReading(ds){ if (work(ds.w)?.nur) return nurSheet(ui.tab === 'today' ? ui.date : undefined); readingSheet(readingKey(ds.name || work(ds.w)?.name)); },
   libSheet(){ libSheet(); },
+  hidayatSheet(){ hidayatSheet(); },
+  shareHidayat(){ shareText(hidayatText()); },
+  shareDayText(){
+    const m = dayExport(ui.date).missing;
+    if (m) toast(`${worksWord(m)} بلا اسم؛ تظهر بشرطة`);
+    shareText(dayText(ui.date));
+  },
+  async shareDayImg(ds, btn){
+    if (btn) btn.disabled = true;
+    try { const blob = await dayImage(ui.date);
+      await shareFile(new File([blob], `أعمال-اليوم-${dayNo(ui.date)}.png`, { type: 'image/png' }), `أعمال اليوم ${dayNo(ui.date)}`); }
+    catch (e) { toast('تعذّر إنشاء الصورة'); }
+    finally { if (btn) btn.disabled = false; }
+  },
   async shareReading(ds){
     const text = readingText(ds.name);
     if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -2114,7 +2374,7 @@ const A = {
     toast(t === 'auto' ? `المظهر حسب الهاتف (${sysDark.matches ? 'داكن' : 'فاتح'} الآن)` : `المظهر ${THEME_NAME[t]}`);
     if (ui.tab === 'settings') render();
   },
-  goYesterday(){ ui.date = addDays(clampDate(todayStr()), -1); render(); scrollTo(0, 0); },
+  goYesterday(){ ui.date = addDays(clampDate(todayStr()), -1); A.goTab({ tab: 'today' }); },
   markAllDone(){
     const list = rowsFor(ui.date).filter(r => r.a?.who && r.a.status === 'pending');
     if (!list.length) return;
@@ -2228,7 +2488,7 @@ const A = {
     if (!n) return toast('لم يُكتب اسم جديد');
     toast(`أُضيف ${countSheikhs(n)}`);
     // أول إضافة: تبقى النافذة مفتوحة وتتحوّل إلى الإرشاد، والشاشة خلفها شاشةُ اليوم
-    if (first && !S.guideSeen) { ui.tab = 'home'; commit(); showGuide(); }
+    if (first && !S.guideSeen) { ui.tab = 'today'; commit(); showGuide(); }
     else { closeSheet(); commit(); }
   },
   showGuide(){ showGuide(); },
@@ -2297,7 +2557,13 @@ const A = {
   repCat(ds){ ui.repCat = ds.cat; render(); },
   workRep(ds){ workReport(ds.w); },
   sheikhRep(ds){ if (ui.repDay == null || ui.repDay > S.trip.days) ui.repDay = dayNo(clampDate(todayStr())); sheikhReport(ds.sid); },
-  print(){ window.print(); },
+  // اسم ملف الـPDF يُؤخذ من عنوان الصفحة؛ فيُسمّى بالكشف ويومه ثم يعود
+  print(){
+    const t = document.title;
+    document.title = `كشف ${S.trip.name.trim() || 'الخروج'} حتى اليوم ${ui.repDay || dayNo(clampDate(todayStr()))}`;
+    addEventListener('afterprint', () => { document.title = t; }, { once: true });
+    window.print();
+  },
 
   /* الإعدادات */
   tripDays(ds){ $('#t-days').value = ds.n; LIVE.trip(); },
