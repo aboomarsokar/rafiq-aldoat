@@ -274,6 +274,10 @@ fieldset.fld>legend{float:right;width:100%;margin-bottom:4px}
 fieldset.fld>legend+*{clear:both}
 .radio{display:flex;align-items:center;gap:8px;min-height:40px}
 .radio input{width:20px;height:20px;accent-color:var(--accent)}
+.chk{display:flex;align-items:flex-start;gap:10px;padding:10px 0 4px;border-top:1px solid var(--line);margin-top:4px;cursor:pointer}
+.chk[hidden]{display:none}
+.chk input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
+.chk small{display:block;font-size:13px;color:var(--muted);margin-top:2px;line-height:1.5}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .grid3{display:grid;grid-template-columns:1.3fr .7fr 1.3fr;gap:8px}
 .grid2 .fld,.grid3 .fld{margin:0}
@@ -556,7 +560,7 @@ const CATNAME = Object.fromEntries(CATS);
 const CATSHORT = {daily:'اليومية',usul:'الأصول',adab:'الآداب',other:'أخرى'};
 const DEFAULT_WORKS = [
   ['آداب المشورة','daily'],['حلقة التعليم','daily'],['كلام الظهر','daily'],['كلام العصر','daily'],
-  ['آداب الجولة','daily'],['البيان','daily'],['حياة الصحابة','daily'],['بيان الفجر','daily'],['الخدمة','daily'],
+  ['آداب الجولة','daily'],['الإعلان','daily'],['البيان','daily'],['حياة الصحابة','daily'],['بيان الفجر','daily'],['الخدمة','daily'],
   ['هدايات الخروج','usul'],['هدايات الرجوع','usul'],
   ['آداب حلقة التعليم','adab'],['آداب الزيارات','adab'],['آداب البيان','adab'],['آداب الخدمة','adab'],
   ['أسباب المحبة','adab'],['المساجد','adab'],['الوضوء','adab'],['الغسل','adab'],['الصلاة وسنن الجمعة','adab'],
@@ -618,8 +622,9 @@ function timesWord(n){ return n === 1 ? 'مرة واحدة' : n === 2 ? 'مرت�
 /* ============ الحالة ============ */
 function seed(){
   return { v:1, trip:{ name:'', start: todayStr(), days: 40 }, sheikhs: [], places: [],
-    works: DEFAULT_WORKS.map(([name, cat]) => ({ id: uid(), name, cat, ...(cat === 'daily' && name === 'الخدمة' ? { team: true } : {}) })),
-    asg: [], teamN: {}, amirs: [], mig: { khidma: 1 }, lastBackup: null };
+    works: DEFAULT_WORKS.map(([name, cat]) => ({ id: uid(), name, cat,
+      ...(cat === 'daily' && name === 'الخدمة' ? { team: true } : {}), ...(cat === 'daily' && name === 'الإعلان' ? { opt: true } : {}) })),
+    asg: [], teamN: {}, amirs: [], mig: { khidma: 1, ilan: 1 }, lastBackup: null };
 }
 let storageOK = true;
 function load(){ try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch(e){ storageOK = false; return null; } }
@@ -640,6 +645,15 @@ function normalize(d){
       d.works.splice(i + 1, 0, { id: uid(), name: 'الخدمة', cat: 'daily', team: true });
     }
     d.mig.khidma = 1;
+  }
+  // «الإعلان» عملٌ يوميّ اختياري قبل البيان؛ يُضاف مرةً واحدة لمن بدأ قبله، فإن حذفه المستخدم لم يعد
+  if (!d.mig.ilan && Array.isArray(d.works)) {
+    if (!d.works.some(w => w.name === 'الإعلان')) {
+      let i = d.works.findIndex(w => w.name === 'البيان' && w.cat === 'daily');
+      if (i < 0) { i = 0; d.works.forEach((w, k) => { if (w.cat === 'daily') i = k + 1; }); }
+      d.works.splice(i, 0, { id: uid(), name: 'الإعلان', cat: 'daily', opt: true });
+    }
+    d.mig.ilan = 1;
   }
   return d;
 }
@@ -726,6 +740,8 @@ function rowsFor(d){
   for (const r of rows) r.of = seen[r.w.id];
   return rows;
 }
+/* هل يدخل السطر في إنجاز اليوم؟ العمل الاختياري (كالإعلان) لا يُحسب إلا إن أُنجز، فلا يُنقص الإنجاز إن تُرك */
+const counted = r => !r.w.opt || r.a?.status === 'done';
 /* عدد خانات الخدمة في يوم: واحدٌ لكل خمسة حاضرين تقريباً، وأقلّه واحد؛ أو ما عدّله المستخدم لذلك اليوم */
 const teamAuto = d => Math.max(1, Math.round(S.sheikhs.filter(s => presentOn(s, d)).length / 5));
 const teamSize = d => S.teamN[d] || teamAuto(d);
@@ -881,7 +897,7 @@ function rowHTML({ w, a, nth, of, sug }){
     : st === 'done' ? `<span class="st-mark ok">${I.check}أُنجز</span>`
     : st === 'missed' ? `<span class="st-mark no">${I.x}لم يُنجز</span>` : '';
   return `<li class="${cls}">
-    <div class="r-top"><span class="wname">${esc(w.name)}</span>${readingOf(w) ? `<button class="rd-btn" data-act="openReading" data-w="${w.id}" aria-label="مادة ${esc(w.name)} المقروءة">${I.book}</button>` : ''}${w.cat !== 'daily' ? `<span class="tag">${CATSHORT[w.cat]}</span>` : ''}${nth > 1 ? `<span class="tag nth">${nthWord(nth)}</span>` : ''}${who === GUEST ? '<span class="tag">من خارج الجماعة</span>' : ''}${warn}${mark}${who && nth === of && repeatable(w) ? `<button class="again" data-act="again" data-w="${w.id}" aria-label="إعطاء «${esc(w.name)}» مرة أخرى اليوم">${I.plus}مرة أخرى</button>` : ''}</div>
+    <div class="r-top"><span class="wname">${esc(w.name)}</span>${readingOf(w) ? `<button class="rd-btn" data-act="openReading" data-w="${w.id}" aria-label="مادة ${esc(w.name)} المقروءة">${I.book}</button>` : ''}${w.cat !== 'daily' ? `<span class="tag">${CATSHORT[w.cat]}</span>` : ''}${w.opt ? '<span class="tag soon" title="إن لم يُؤدَّ لا يُنقص من إنجاز اليوم">اختياري</span>' : ''}${nth > 1 ? `<span class="tag nth">${nthWord(nth)}</span>` : ''}${who === GUEST ? '<span class="tag">من خارج الجماعة</span>' : ''}${warn}${mark}${who && nth === of && repeatable(w) ? `<button class="again" data-act="again" data-w="${w.id}" aria-label="إعطاء «${esc(w.name)}» مرة أخرى اليوم">${I.plus}مرة أخرى</button>` : ''}</div>
     <div class="r-bot">
       ${whoBtn(a, ids, sug)}
       <button class="ic ok" data-act="setDone" ${ids}${sugA} aria-pressed="${st === 'done' && !by}" aria-label="أنجزه">${I.check}</button>
@@ -948,7 +964,7 @@ const storageBanner = () => storageOK ? '' : `<div class="banner"><span>المت
 function yesterdayBanner(d){
   const y = addDays(d, -1);
   const n = y >= S.trip.start && S.asg.some(a => a.date === y)
-    ? rowsFor(y).filter(r => r.a?.status !== 'done' && r.a?.status !== 'missed').length : 0;
+    ? rowsFor(y).filter(r => !r.w.opt && r.a?.status !== 'done' && r.a?.status !== 'missed').length : 0;
   return n ? `<div class="banner noprint"><span>في الأمس ${worksWord(n)} لم ${n === 1 ? 'يُعلَّم' : 'تُعلَّم'}؛ والكشف لا يحسبها.</span><button class="btn" data-act="goYesterday">افتح الأمس</button></div>` : '';
 }
 
@@ -1018,13 +1034,14 @@ function viewHome(){
   const pres = S.sheikhs.filter(s => presentOn(s, d)), away = S.sheikhs.filter(s => !presentOn(s, d));
   const { rows, plan } = planFor(d);
   for (const [i, sid] of plan) rows[i].sug = sid;
-  const doneN = rows.filter(r => r.a?.status === 'done').length;
+  // الاختياري غير المنجز لا يدخل في العدّ، والمنجز منه يُحسب
+  const doneN = rows.filter(r => r.a?.status === 'done').length, tot = rows.filter(counted).length;
   const toMark = rows.filter(r => r.a?.who && r.a.status === 'pending').length;
   // التنبيهات العاجلة فوق الأعمال وفي اليوم الحالي وحده؛ وتذكير النسخة الاحتياطية تحتها
   return `${storageBanner()}${hero}
   ${live ? moveBanner(now) + yesterdayBanner(d) : ''}
-  <div class="h-head day-head"><h2>${live ? 'أعمال اليوم' : `أعمال اليوم ${n}`}</h2><span class="small muted">أُنجز <b>${doneN}</b> من ${rows.length}</span></div>
-  <div class="prog" role="progressbar" aria-label="ما أُنجز من أعمال اليوم" aria-valuemin="0" aria-valuemax="${rows.length}" aria-valuenow="${doneN}"><i style="width:${rows.length ? Math.round(doneN / rows.length * 100) : 0}%"></i></div>
+  <div class="h-head day-head"><h2>${live ? 'أعمال اليوم' : `أعمال اليوم ${n}`}</h2><span class="small muted">أُنجز <b>${doneN}</b> من ${tot}</span></div>
+  <div class="prog" role="progressbar" aria-label="ما أُنجز من أعمال اليوم" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${doneN}"><i style="width:${tot ? Math.round(doneN / tot * 100) : 0}%"></i></div>
   <div class="meta"><span>الحاضرون <b>${pres.length}</b> من ${S.sheikhs.length}</span>
     ${away.map(s => `<span class="chip warn">${esc(s.name)}: ${esc(absenceReason(s, d))}</span>`).join('')}</div>
   ${firstHint()}
@@ -1283,8 +1300,10 @@ function workSheet(w){
   const recN = isNew ? 0 : S.asg.filter(a => a.workId === w.id).length, has = recN > 0;
   openSheet(isNew ? 'عمل جديد' : `تعديل: ${w.name}`, `
     <label class="fld"><span>اسم العمل</span><input id="wk-name" value="${esc(w.name)}" autocomplete="off"></label>
-    <label class="fld"><span>القسم</span><select id="wk-cat">${CATS.map(([c, l]) => `<option value="${c}" ${c === w.cat ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label class="fld"><span>القسم</span><select id="wk-cat" data-live="wk">${CATS.map(([c, l]) => `<option value="${c}" ${c === w.cat ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <p class="small muted">«الأعمال اليومية» تُعرض كل يوم. وسائر الأقسام تُضاف لليوم عند إعطائها.</p>
+    <label class="chk" id="wk-opt-row"${w.cat === 'daily' ? '' : ' hidden'}><input type="checkbox" id="wk-opt" ${w.opt ? 'checked' : ''}>
+      <span><b>اختياري</b><small>يظهر كل يوم، وإن لم يُؤدَّ لا يُنقص من إنجاز اليوم ولا يُنبَّه عليه</small></span></label>
     <div class="sheet-actions"><button class="btn primary" data-act="saveWork" data-w="${w.id}">حفظ</button>
     ${isNew ? '' : has ? `<p class="small muted" style="margin:8px 0 0">لهذا العمل ${recN === 1 ? 'سجلٌّ واحد' : recN === 2 ? 'سجلّان' : recN + ' سجلّات'} في التوزيع. إيقافه يُخفيه من الأيام القادمة ويُبقي سجلّه في الكشوف، وحذفه يمحو سجلّه أيضاً.</p>
       <button class="btn ghost" data-act="toggleWork" data-w="${w.id}">${w.off ? 'إعادة تفعيله' : 'إيقافه'}</button>` : ''}
@@ -1996,7 +2015,7 @@ const READING = {
 };
 /* عملٌ تُقرأ له مادّةُ عملٍ آخر */
 const READING_ALIAS = {
-  'كلام الظهر': 'آداب البيان', 'كلام العصر': 'آداب البيان', 'البيان': 'آداب البيان', 'بيان الفجر': 'آداب البيان',
+  'كلام الظهر': 'آداب البيان', 'كلام العصر': 'آداب البيان', 'الإعلان': 'آداب البيان', 'البيان': 'آداب البيان', 'بيان الفجر': 'آداب البيان',
   'آداب حلقة التعليم': 'حلقة التعليم', 'الخدمة': 'آداب الخدمة',
 };
 const readingKey = name => { const n = String(name || '').trim(); return READING[n] ? n : READING_ALIAS[n]; };
@@ -2062,6 +2081,7 @@ const LIVE = {
     document.querySelectorAll('[data-act=plStay]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === (n > 0 ? n : 0)));
     if (se) se.textContent = ok && n > 0 ? `يُتوقَّع الانتقال ${wday(addDays(s, n))} ${fmt(addDays(s, n))}، ويسألك التطبيق يومها: هل انتقلتم؟` : '';
   },
+  wk(){ const r = $('#wk-opt-row'); if (r) r.hidden = $('#wk-cat')?.value !== 'daily'; },
   am(){
     const s = $('#am-from')?.value, el = $('#am-day'); if (!el) return;
     const ok = isDate(s) && s >= S.trip.start && s <= tripEnd();
@@ -2253,7 +2273,9 @@ const A = {
     const name = $('#wk-name').value.trim(), cat = $('#wk-cat').value;
     if (!name) return toast('اكتب اسم العمل');
     if (S.works.some(w => w.name === name && w.cat === cat && w.id !== ds.w)) return toast('هذا العمل موجود');
-    if (ds.w) { const w = work(ds.w); w.name = name; w.cat = cat; } else S.works.push({ id: uid(), name, cat });
+    const opt = cat === 'daily' && !!$('#wk-opt')?.checked;
+    if (ds.w) { const w = work(ds.w); w.name = name; w.cat = cat; if (opt) w.opt = true; else delete w.opt; }
+    else S.works.push({ id: uid(), name, cat, ...(opt ? { opt: true } : {}) });
     closeSheet(); commit();
   },
   toggleWork(ds){ const w = work(ds.w); w.off = !w.off; closeSheet(); commit(); },
@@ -2497,7 +2519,7 @@ function cheer(){
 }
 /* اكتمل اليوم: كل صفٍّ عُلِّم (أُنجز أو لم يُنجز) وفيه منجزٌ واحدٌ على الأقل */
 function dayComplete(d){
-  const rows = rowsFor(d);
+  const rows = rowsFor(d).filter(counted);
   return rows.length > 0 && rows.every(r => r.a?.status === 'done' || r.a?.status === 'missed') && rows.some(r => r.a.status === 'done');
 }
 /* تُستدعى بعد التعليم: ترسم الانبثاقة على الزر الجديد، وتحتفل إن اكتمل اليوم الآن */
