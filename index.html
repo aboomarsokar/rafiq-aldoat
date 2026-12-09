@@ -362,6 +362,31 @@ a.btn{text-decoration:none;color:inherit}
 .home-foot a svg.i{width:17px;height:17px}
 .guide-link + .guide-link{margin-top:-6px}
 .guide-link.hot{border-color:var(--accent);background:var(--accent-soft)}
+/* النفقة */
+.nf-amt{display:grid;grid-template-columns:1fr 76px;gap:8px}
+.nf-amt #nf-cur{text-align:center}
+.nf-calc{display:grid;gap:2px;margin:2px 0 8px;background:var(--accent-soft);border-radius:12px;padding:4px 12px}
+.nf-calc:empty{display:none}
+.nf-calc div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px}
+.nf-calc div + div{border-top:1px solid color-mix(in srgb,var(--accent) 15%,transparent)}
+.nf-calc span{color:var(--muted)}
+.nf-calc b{color:var(--accent);font-size:17px;font-variant-numeric:tabular-nums}
+.nf-list{list-style:none;margin:12px 0 6px;padding:0;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.nf-list li{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;border-top:1px solid var(--line)}
+.nf-list li:first-child{border-top:0}
+.nf-who{flex:1;min-width:0;text-align:start;background:none;border:0;padding:4px 2px;line-height:1.45}
+.nf-who b{display:block;font-weight:600}
+.nf-who small{font-size:13px;color:var(--muted)}
+.nf-part .nf-who small{color:var(--sw)}
+.nf-ex .nf-who b{color:var(--muted)}
+.nf-set summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none}
+.nf-set summary::-webkit-details-marker{display:none}
+.nf-set summary h2{margin:0}
+.nf-set[open] summary{margin-bottom:12px}
+.nf-set[open] summary svg.i{transform:rotate(180deg)}
+.nf-total{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.nf-total h2{margin:0}
+.nf-total b{font-size:18px;font-variant-numeric:tabular-nums}
 .share-day{margin-top:18px}
 .share-day h2{margin:0 0 2px}
 .share-day p{margin:0 0 10px}
@@ -600,6 +625,7 @@ const I = {
   moon: ic('<path d="M19.5 14.5A8 8 0 019.5 4.5a8 8 0 1010 10z"/>'),
   auto: ic('<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>'),
   edit: '<svg class="i pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
+  money: ic('<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5h.01M17.5 14.5h.01" stroke-width="3"/>'),
   img: ic('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/>'),
   home: ic('<path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V19a1 1 0 001 1h3.5v-5h3v5H17a1 1 0 001-1V9.5"/>'),
 };
@@ -626,12 +652,17 @@ function worksWord(n){ return n === 1 ? 'عمل واحد' : n === 2 ? 'عملا�
 function timesWord(n){ return n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتين' : n <= 10 ? `${n} مرات` : `${n} مرة`; }
 
 /* ============ الحالة ============ */
+/* النفقة: daily المبلغ اليومي على كل خارج، period مدة الدفعة بالأيام، treasurer أمين النفقة.
+   rounds: الدفعات التي سُجّل فيها شيء، بيوم بدئها: { to, daily, paid: {sid: مبلغ}, exempt: {sid: true} }؛
+   فتثبت أيامها ومبلغها، وما لم يُسجَّل فيه شيءٌ يتبع الإعداد الحالي */
+const NF_DAILY = 10;   // المبلغ اليومي المقترح أول مرة، ويُغيَّر قبل الحفظ
+const nfBlank = () => ({ daily: null, period: 3, cur: '₪', treasurer: null, rounds: {} });
 function seed(){
   return { v:1, trip:{ name:'', start: todayStr(), days: 40 }, sheikhs: [], places: [],
     works: DEFAULT_WORKS.map(([name, cat]) => ({ id: uid(), name, cat,
       ...(cat === 'daily' && name === 'الخدمة' ? { team: true } : {}), ...(cat === 'daily' && name === 'الإعلان' ? { opt: true } : {}),
       ...(cat === 'daily' && name === NUR_WORK ? { opt: true, nur: true } : {}) })),
-    asg: [], teamN: {}, amirs: [], mig: { khidma: 1, ilan: 1, nur: 1 }, lastBackup: null };
+    asg: [], teamN: {}, amirs: [], nafaqa: nfBlank(), mig: { khidma: 1, ilan: 1, nur: 1 }, lastBackup: null };
 }
 let storageOK = true;
 function load(){ try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch(e){ storageOK = false; return null; } }
@@ -641,6 +672,8 @@ function normalize(d){
   if (!Array.isArray(d.places)) d.places = [];
   if (!d.teamN || typeof d.teamN !== 'object') d.teamN = {};
   if (!Array.isArray(d.amirs)) d.amirs = [];
+  d.nafaqa = Object.assign(nfBlank(), d.nafaqa && typeof d.nafaqa === 'object' ? d.nafaqa : {});
+  if (!d.nafaqa.rounds || typeof d.nafaqa.rounds !== 'object') d.nafaqa.rounds = {};
   d.mig = d.mig || {};
   // «الخدمة» كانت أدباً واحداً؛ صار الأدبُ «آداب الخدمة» (بسجلّه)، وأُضيفت «الخدمة» عملاً يومياً لفريقٍ من الجماعة.
   // مرةً واحدة: فإن حذفها المستخدم بعدُ لم تعد.
@@ -833,7 +866,7 @@ function stats(U){
 }
 
 /* ============ واجهة ============ */
-let ui = { tab: 'home', date: clampDate(todayStr()), repDay: null, repCat: 'daily', draft: null };
+let ui = { tab: 'home', date: clampDate(todayStr()), repDay: null, repCat: 'daily', draft: null, nfFrom: null };
 
 function commit(){
   // الأعمال اليومية التي أُفرغت لا يبقى لها سجل
@@ -969,7 +1002,7 @@ function firstHint(){
 }
 /* تنبيهات الرئيسية */
 function backupBanner(){
-  if (!S.asg.some(a => a.status === 'done')) return '';
+  if (!S.asg.some(a => a.status === 'done') && !nfAnyPaid()) return '';
   const lb = S.lastBackup ? diffDays(S.lastBackup.slice(0, 10), todayStr()) : null;
   return lb === null || lb >= 2
     ? `<div class="banner noprint"><span>${lb === null ? 'لم تُحفظ نسخة احتياطية بعد.' : `آخر نسخة احتياطية قبل ${daysWord(lb)}.`} البيانات على هذا الهاتف وحده.</span><button class="btn" data-act="exportBackup">احفظ نسخة</button></div>` : '';
@@ -1079,6 +1112,7 @@ function viewHome(){
     <ul class="hws">${list}</ul>
     <button class="btn primary block" data-act="openToday">${doneN >= tot && tot ? 'افتح أعمال اليوم' : 'وزّع وعلّم أعمال اليوم'} ${I.next}</button>
   </section>
+  ${nfHomeCard()}
   <section class="panel">
     <div class="h-head"><h2>الخارجون</h2><span class="small muted">حاضر <b>${pres.length}</b> من ${S.sheikhs.length}</span></div>
     <ul class="people">${pres.map(s => `<li><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button>${amirOn(t)?.sid === s.id ? '<span class="tag">الأمير</span>' : ''}</li>`).join('')}</ul>
@@ -1476,6 +1510,122 @@ function amirDone(x){
     <button class="btn ghost" data-act="closeSheet">لا حاجة</button></div>`);
 }
 
+/* ---------- النفقة ---------- */
+const money = n => `${(+n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${S.nafaqa.cur || ''}`.trim();
+/* دفعات الخروج من أوله إلى آخره. المسجَّلة تُؤخذ كما حُفظت، والباقي يتبع مدة الدفعة الحالية،
+   ويُقصَر ما قبل دفعةٍ مسجَّلة لئلّا تتداخلا */
+function nfRounds(){
+  const N = S.nafaqa; if (!(N.daily > 0)) return [];
+  const end = tripEnd(), keys = Object.keys(N.rounds).filter(k => k >= S.trip.start && k <= end).sort(), out = [];
+  for (let from = S.trip.start; from <= end;) {
+    const st = N.rounds[from];
+    const P = Math.max(1, N.period);
+    let to = st ? st.to : addDays(from, P - 1);
+    // ما يبقى في آخر الخروج أقلَّ من نصف دفعة يُضمّ إلى الدفعة قبله، فلا تأتي دفعةُ يومٍ واحد
+    if (!st && to < end && diffDays(to, end) < P / 2) to = end;
+    if (!st) { const nx = keys.find(k => k > from && k <= to); if (nx) to = addDays(nx, -1); }
+    if (to > end) to = end;
+    out.push({ no: out.length + 1, from, to, daily: st ? st.daily : N.daily, paid: st?.paid || {}, exempt: st?.exempt || {} });
+    from = addDays(to, 1);
+  }
+  return out;
+}
+const nfCurrent = rs => rs.find(r => r.to >= clampDate(todayStr())) || rs[rs.length - 1];
+/* أيام حضور الشيخ في الدفعة، وما عليه فيها */
+function nfDays(s, r){ let n = 0; for (let d = r.from; d <= r.to; d = addDays(d, 1)) if (presentOn(s, d)) n++; return n; }
+function nfLines(r){
+  return S.sheikhs.map(s => {
+    const days = nfDays(s, r), due = Math.round(days * r.daily * 100) / 100, paid = +r.paid[s.id] || 0, ex = !!r.exempt[s.id];
+    const st = ex ? 'ex' : paid > 0 && paid >= due ? 'ok' : paid > 0 ? 'part' : 'no';
+    return { s, days, due, paid, ex, st };
+  }).filter(l => l.days > 0 || l.paid > 0);
+}
+function nfSum(r){
+  const ls = nfLines(r);
+  return { ls, want: ls.filter(l => !l.ex).reduce((a, l) => a + l.due, 0), got: ls.reduce((a, l) => a + l.paid, 0),
+    left: ls.filter(l => l.st === 'no' || l.st === 'part').length };
+}
+/* الدفعة كما تُحفظ عند أول تسجيلٍ فيها */
+function nfStore(from){
+  const r = nfRounds().find(x => x.from === from); if (!r) return null;
+  return S.nafaqa.rounds[from] ||= { to: r.to, daily: r.daily, paid: {}, exempt: {} };
+}
+const nfAnyPaid = () => Object.values(S.nafaqa.rounds).some(r => Object.values(r.paid || {}).some(v => v > 0));
+const daysAfterAn = n => n === 1 ? 'يومٍ واحد' : n === 2 ? 'يومين' : daysWord(n);   // «عن يومين»
+const daysObj = n => n === 1 ? 'يوماً واحداً' : n === 2 ? 'يومين' : daysWord(n);     // «حضر يومين»
+const roundSpan = r => r.from === r.to ? `اليوم ${dayNo(r.from)}` : `اليوم ${dayNo(r.from)}–${dayNo(r.to)}`;
+
+/* بطاقة النفقة في الرئيسية */
+function nfHomeCard(){
+  const rs = nfRounds();
+  if (!rs.length) return `<button class="guide-link" data-act="goTab" data-tab="nafaqa">${I.money}<span><b>النفقة</b><small>حدّد المبلغ اليومي، فتُجمع بدفعاتٍ ويُحسب على كلٍّ أيامُ حضوره</small></span>${I.next}</button>`;
+  const r = nfCurrent(rs), { want, got, left } = nfSum(r);
+  return `<button class="guide-link${left ? ' hot' : ''}" data-act="goTab" data-tab="nafaqa">${I.money}<span><b>النفقة · الدفعة ${r.no} <small>(${roundSpan(r)})</small></b>
+    <small>جُمع ${money(got)} من ${money(want)}${left ? ` · ${left === 1 ? 'واحدٌ لم يُكمل' : left === 2 ? 'اثنان لم يُكملا' : `${left} لم يُكملوا`}` : ' · اكتملت'}</small></span>${I.next}</button>`;
+}
+
+function viewNafaqa(){
+  const N = S.nafaqa, rs = nfRounds();
+  const back = `<div class="bar"><h2>النفقة</h2><button class="btn ghost" data-act="goTab" data-tab="home">${I.prev} الرئيسية</button></div>`;
+  const tr = N.treasurer && sheikh(N.treasurer);
+  const setup = `<label class="fld"><span>المبلغ اليومي على كل خارج</span>
+      <div class="nf-amt"><input type="number" id="nf-daily" inputmode="decimal" min="0" step="any" value="${N.daily || NF_DAILY}" placeholder="${NF_DAILY}" data-live="nf"><input id="nf-cur" value="${esc(N.cur || '')}" aria-label="العملة" maxlength="6" data-live="nf"></div></label>
+    <label class="fld"><span>مدة الدفعة بالأيام</span><input type="number" id="nf-period" inputmode="numeric" min="1" max="${S.trip.days}" value="${N.period}" data-live="nf">
+      <div class="quick">${[3, 7, 10].map(n => `<button data-act="nfPeriod" data-n="${n}" aria-pressed="${n === N.period}">${n === 7 ? 'أسبوع' : `${n} أيام`}</button>`).join('')}</div></label>
+    <div class="nf-calc" id="nf-calc" aria-live="polite"></div>
+    <p class="small muted" id="nf-hint"></p>
+    <button class="btn primary block" data-act="nfSave">حفظ</button>
+    <p class="small muted" style="margin:8px 0 0">التغيير يسري على الدفعات التي لم يُسجَّل فيها دفعٌ بعد؛ وما سُجّل فيه يبقى بمبلغه وأيامه.</p>`;
+  const trBtn = `<button class="btn block" data-act="nfTreasurer" style="margin-top:8px">${I.amir} أمين النفقة${tr ? `: ${esc(tr.name)}` : ''}</button>`;
+  if (!rs.length) return `${back}
+    <div class="panel"><h2>اجمعوا النفقة بدفعات</h2>
+    <p class="small muted">حدّد ما على كل خارجٍ في اليوم، ومدة الدفعة (3 أيام أو أسبوع مثلاً). فيحسب التطبيق على كل شيخٍ أيامَ حضوره في الدفعة: من جاء متأخراً أو رجع مبكراً لا يدفع إلا عن أيامه.</p>
+    ${setup}${S.sheikhs.length ? trBtn : ''}</div>`;
+
+  const cur = nfCurrent(rs);
+  const r = rs.find(x => x.from === ui.nfFrom) || cur;
+  const { ls, want, got, left } = nfSum(r);
+  const pct = want ? Math.min(100, Math.round(got / want * 100)) : 0;
+  const tag = { ok: 'دفع', part: 'دفع جزءاً', no: 'لم يدفع', ex: 'معفى' };
+  const rows = ls.map(l => `<li class="nf-${l.st}">
+    <button class="nf-who" data-act="nfPick" data-sid="${l.s.id}" data-r="${r.from}"><b>${esc(l.s.name)}</b>
+      <small>${l.ex ? 'معفى من هذه الدفعة' : `عليه ${money(l.due)}${l.days !== diffDays(r.from, r.to) + 1 ? ` عن ${daysAfterAn(l.days)}` : ''}`}${l.st === 'part' ? ` · دفع ${money(l.paid)}` : l.st === 'ok' && l.paid > l.due ? ` · دفع ${money(l.paid)}` : ''}</small></button>
+    ${l.ex ? `<span class="tag soon">${tag.ex}</span>` : `<button class="ic ok" data-act="nfToggle" data-sid="${l.s.id}" data-r="${r.from}" aria-pressed="${l.st === 'ok'}" aria-label="${esc(l.s.name)}: ${tag[l.st]}">${I.check}</button>`}</li>`).join('');
+  const allGot = rs.reduce((a, x) => a + nfSum(x).got, 0);
+  const i = rs.indexOf(r);
+  return `${back}
+  <div class="daybar">
+    <button class="ic" data-act="nfGo" data-r="${rs[i - 1]?.from || ''}" aria-label="الدفعة السابقة" ${i ? '' : 'disabled'}>${I.prev}</button>
+    <button class="dayinfo" data-act="nfGo" data-r="${cur.from}"><b>الدفعة ${r.no} من ${rs.length}</b><span>${roundSpan(r)} · ${fmtS(r.from)}${r.to !== r.from ? ` – ${fmtS(r.to)}` : ''}</span>${r === cur ? '' : '<em>اضغط للعودة إلى الدفعة الحالية</em>'}</button>
+    <button class="ic" data-act="nfGo" data-r="${rs[i + 1]?.from || ''}" aria-label="الدفعة التالية" ${i < rs.length - 1 ? '' : 'disabled'}>${I.next}</button>
+  </div>
+  <div class="prog" role="progressbar" aria-label="ما جُمع من الدفعة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
+  <div class="meta"><span>جُمع <b>${money(got)}</b> من ${money(want)}</span><span>${left ? `لم يُكمل <b>${left}</b>` : 'اكتملت الدفعة'}</span><span>${money(r.daily)} لليوم</span>${tr ? `<span>الأمين: <b>${esc(tr.name)}</b></span>` : ''}</div>
+  <ul class="nf-list">${rows || '<li class="muted small">لا حاضرين في أيام هذه الدفعة.</li>'}</ul>
+  <p class="hint scr">✓ بجانب الاسم: دفع ما عليه كاملاً. واضغط الاسم لمبلغٍ آخر أو للإعفاء.</p>
+  <div class="panel nf-total"><h2>مجموع ما جُمع في الخروج</h2><b>${money(allGot)}</b></div>
+  <details class="panel nf-set"><summary><h2>الإعداد</h2>${ic('<path d="M6 9l6 6 6-6"/>')}</summary>${setup}${trBtn}</details>`;
+}
+/* دفعُ شيخٍ في دفعة: كاملاً، أو مبلغٌ آخر، أو إعفاء */
+function nfPayForm(sid, from){
+  const r = nfRounds().find(x => x.from === from), s = sheikh(sid); if (!r || !s) return;
+  const l = nfLines(r).find(x => x.s.id === sid) || { days: nfDays(s, r), due: 0, paid: 0, ex: false };
+  openSheet(s.name, `<p>الدفعة ${r.no} (${roundSpan(r)}): حضر ${daysObj(l.days)}، فعليه <b>${money(l.due)}</b>.${l.paid ? ` دفع حتى الآن ${money(l.paid)}.` : ''}</p>
+    <div class="sheet-actions"><button class="btn primary" data-act="nfPay" data-sid="${sid}" data-r="${from}" data-full="1">${I.check} دفع كاملاً (${money(l.due)})</button></div>
+    <label class="fld" style="margin-top:14px"><span>أو دفع مبلغاً آخر</span><input type="number" id="nf-amt" inputmode="decimal" min="0" step="any" value="${l.paid || ''}" placeholder="المبلغ"></label>
+    <button class="btn block" data-act="nfPay" data-sid="${sid}" data-r="${from}">حفظ المبلغ</button>
+    <div class="sheet-actions">
+      <button class="btn ghost" data-act="nfExempt" data-sid="${sid}" data-r="${from}">${l.ex ? 'إلغاء الإعفاء' : 'معفى من هذه الدفعة'}</button>
+      ${l.paid ? `<button class="btn ghost danger" data-act="nfClear" data-sid="${sid}" data-r="${from}">لم يدفع (امسح المبلغ)</button>` : ''}</div>
+    <p class="small muted" style="margin:10px 0 0">الإعفاء يُخرجه من المطلوب في هذه الدفعة وحدها، ولا يظهر إلا هنا.</p>`);
+}
+function nfTreasurerForm(){
+  const cur = S.nafaqa.treasurer;
+  openSheet('أمين النفقة', `<p class="small muted" style="margin:0 0 10px">من يجمع النفقة ويحفظها ويصرف منها.</p>
+    ${S.sheikhs.map(s => `<button class="pick${s.id === cur ? ' cur' : ''}" data-act="nfSetTreasurer" data-sid="${s.id}"><span class="p-name">${esc(s.name)}</span>${s.id === cur ? '<span class="p-sub">الأمين الآن</span>' : ''}</button>`).join('')}
+    ${cur ? '<div class="sheet-actions"><button class="btn ghost" data-act="nfSetTreasurer" data-sid="">بلا أمين</button></div>' : ''}`);
+}
+
 /* ---------- الإعدادات ---------- */
 function viewSettings(){
   const quick = [[3,'3 أيام'],[40,'40 يوماً'],[120,'4 أشهر']];
@@ -1487,7 +1637,8 @@ function viewSettings(){
     <p class="small muted" id="t-end"></p>
     <button class="btn primary block" data-act="saveTrip">حفظ</button>
     <button class="btn block" data-act="placesSheet" style="margin-top:8px">${I.pin} أماكن الخروج${S.places.length ? ` (${S.places.length})` : ''}</button>
-    <button class="btn block" data-act="${S.amirs.length ? 'amirSheet' : 'amirForm'}" style="margin-top:8px">${I.amir} أمير الجماعة${amirOn(clampDate(todayStr())) ? `: ${esc(nm(amirOn(clampDate(todayStr())).sid))}` : ''}</button></div>
+    <button class="btn block" data-act="${S.amirs.length ? 'amirSheet' : 'amirForm'}" style="margin-top:8px">${I.amir} أمير الجماعة${amirOn(clampDate(todayStr())) ? `: ${esc(nm(amirOn(clampDate(todayStr())).sid))}` : ''}</button>
+    <button class="btn block" data-act="goTab" data-tab="nafaqa" style="margin-top:8px">${I.money} النفقة${S.nafaqa.daily > 0 ? `: ${money(S.nafaqa.daily)} لليوم` : ''}</button></div>
   <div class="panel"><h2>المظهر</h2>
     <div class="seg theme-seg" role="group" aria-label="المظهر">${[['auto', 'حسب الهاتف', I.auto], ['light', 'فاتح', I.sun], ['dark', 'داكن', I.moon]]
       .map(([v, l, i]) => `<button data-act="setTheme" data-theme="${v}" aria-pressed="${themePref() === v}">${i}${l}</button>`).join('')}</div>
@@ -1497,7 +1648,7 @@ function viewSettings(){
     <p class="small">${S.lastBackup ? `آخر نسخة: ${wday(S.lastBackup.slice(0, 10))} ${fmt(S.lastBackup.slice(0, 10))}` : 'لم تُحفظ نسخة بعد.'}</p>
     <div class="row-btns"><button class="btn primary" data-act="exportBackup">${I.share} حفظ نسخة</button><button class="btn" data-act="importBackup">${I.load} استعادة</button></div></div>
   <div class="panel"><h2>خروج جديد</h2>
-    <p class="small muted">يمسح المشايخ والتوزيع وأماكن الخروج وسجلّ الأمير، ويُبقي قائمة الأعمال. احفظ نسخة قبله.</p>
+    <p class="small muted">يمسح المشايخ والتوزيع وأماكن الخروج وسجلّ الأمير ودفعات النفقة، ويُبقي قائمة الأعمال ومبلغ النفقة اليومي. احفظ نسخة قبله.</p>
     <button class="btn danger block" data-act="newTrip">بدء خروج جديد</button></div>
   <div class="panel"><h2>التطبيق على الهاتف</h2>
     ${isStandalone()
@@ -1553,6 +1704,7 @@ const GUIDE = [
     <li><b>بعد أن يُؤدّى العمل اضغط ${I.check} بجانبه.</b> هذا أهمّ زر في التطبيق: الكشف لا يحسب إلا ما عُلِّم.</li>
     <li>إن أُدّيت الأعمال كلها كما وُزّعت فاضغط <b>«علّم الباقي منجزاً»</b> مرة واحدة.</li>
     <li>نسيتَ يوماً؟ تنقّل بالسهمين أعلى شاشة «اليوم» وعلّمه، ثم اضغط رقم اليوم لتعود إلى اليوم الحالي؛ وتنبّهك الرئيسية إن بقي في الأمس شيء.</li>
+    <li><b>النفقة:</b> من الرئيسية اضغط «النفقة»، واكتب المبلغ اليومي ومدة الدفعة. يحسب التطبيق على كل شيخٍ أيامَ حضوره، فاضغط ✓ بجانب من دفع، أو اضغط اسمه لمبلغٍ آخر أو للإعفاء.</li>
     <li>لترسل أعمال اليوم إلى مجموعة الجماعة: أسفل شاشة «اليوم» زرّا <b>«نصّ واتساب»</b> و<b>«صورة»</b>. والكشف يُحفظ PDF من زرّه أعلى شاشة الكشف.</li></ol>`],
   ['إن تغيّر شيء', `<ul>
     <li>${I.swap} <b>أعطاه غيره:</b> إن أعطى العمل شيخٌ آخر بدلاً ممن وُزّع عليه؛ فيُحسب لمن أعطاه.</li>
@@ -2300,7 +2452,7 @@ function viewGuide(){
     <a class="btn primary block" href="https://wa.me/${DEV.intl}?text=${encodeURIComponent('السلام عليكم، عندي سؤال عن تطبيق رفيق الدعاة')}" target="_blank" rel="noopener">${I.chat} واتساب</a></div>`;
 }
 
-const VIEWS = { home: viewHome, guide: viewGuide, today: viewToday, report: viewReport, sheikhs: viewSheikhs, works: viewWorks, settings: viewSettings };
+const VIEWS = { home: viewHome, guide: viewGuide, nafaqa: viewNafaqa, today: viewToday, report: viewReport, sheikhs: viewSheikhs, works: viewWorks, settings: viewSettings };
 
 /* ============ لاقطات الإدخال الحيّ ============ */
 const LIVE = {
@@ -2326,6 +2478,19 @@ const LIVE = {
     const n = parseInt($('#pl-stay')?.value, 10), se = $('#pl-stay-end');
     document.querySelectorAll('[data-act=plStay]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === (n > 0 ? n : 0)));
     if (se) se.textContent = ok && n > 0 ? `يُتوقَّع الانتقال ${wday(addDays(s, n))} ${fmt(addDays(s, n))}، ويسألك التطبيق يومها: هل انتقلتم؟` : '';
+  },
+  nf(){
+    const n = parseInt($('#nf-period')?.value, 10), el = $('#nf-hint'); if (!el) return;
+    document.querySelectorAll('[data-act=nfPeriod]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === n));
+    // المبلغ الإجمالي: على الواحد في الدفعة وفي الخروج كله، وعلى الحاضرين اليوم في الدفعة
+    const v = parseFloat($('#nf-daily').value), cur = $('#nf-cur').value.trim(), D = S.trip.days;
+    const m = x => `<b>${(Math.round(x * 100) / 100).toLocaleString('en-US')}</b> ${esc(cur)}`;
+    const P = S.sheikhs.filter(s => presentOn(s, clampDate(todayStr()))).length;
+    $('#nf-calc').innerHTML = v > 0 && n > 0 ? `<div><span>على كل خارج في الدفعة (${daysWord(Math.min(n, D))})</span>${m(v * Math.min(n, D))}</div>
+      ${P ? `<div><span>على الجماعة في الدفعة (${menWord(P, 'حاضرٌ واحد', 'حاضران', 'حاضرين', 'حاضراً')})</span>${m(v * Math.min(n, D) * P)}</div>` : ''}
+      <div><span>على كل خارج في الخروج كله (${daysWord(D)})</span>${m(v * D)}</div>` : '';
+    const k = Math.max(1, Math.floor(D / n) + (D % n >= n / 2 ? 1 : 0));
+    el.textContent = n > 0 ? `فيكون الخروج ${k === 1 ? 'دفعةً واحدة' : k === 2 ? 'دفعتين' : k <= 10 ? `${k} دفعات` : `${k} دفعةً`}${D % n ? '، وما يزيد في آخره يُضمّ إلى آخر دفعة إن قلّ عن نصفها' : ''}` : '';
   },
   wk(){ const r = $('#wk-opt-row'); if (r) r.hidden = $('#wk-cat')?.value !== 'daily'; },
   am(){
@@ -2596,8 +2761,10 @@ const A = {
   },
   importBackup(){ $('#import-file').click(); },
   newTrip(){
-    if (!confirm('سيُمسح المشايخ والتوزيع وأماكن الخروج وسجلّ الأمير، وتبقى قائمة الأعمال. هل حفظت نسخة؟ متابعة؟')) return;
-    S.sheikhs = []; S.asg = []; S.places = []; S.teamN = {}; S.amirs = []; S.trip = { name: '', start: todayStr(), days: S.trip.days }; S.lastBackup = null;
+    if (!confirm('سيُمسح المشايخ والتوزيع وأماكن الخروج وسجلّ الأمير والنفقة، وتبقى قائمة الأعمال. هل حفظت نسخة؟ متابعة؟')) return;
+    S.sheikhs = []; S.asg = []; S.places = []; S.teamN = {}; S.amirs = [];
+    // يبقى إعداد النفقة (المبلغ والمدة والعملة)، وتُمسح دفعاتها وأمينها
+    S.nafaqa = { ...S.nafaqa, treasurer: null, rounds: {} }; ui.nfFrom = null; S.trip = { name: '', start: todayStr(), days: S.trip.days }; S.lastBackup = null;
     ui.date = clampDate(todayStr()); ui.repDay = null; ui.tab = 'home'; commit();
   },
 
@@ -2624,6 +2791,42 @@ const A = {
     if (!confirm(`حذف «${p.name}» من أماكن الخروج؟ تُضمّ أيامه إلى المسجد الذي قبله.`)) return;
     S.places = S.places.filter(x => x.id !== p.id); commit(); placesSheet();
   },
+  /* النفقة */
+  nfPeriod(ds){ $('#nf-period').value = ds.n; LIVE.nf(); },
+  nfSave(){
+    const daily = parseFloat($('#nf-daily').value), period = parseInt($('#nf-period').value, 10);
+    if (!(daily > 0)) { $('#nf-daily').focus(); return toast('اكتب المبلغ اليومي'); }
+    if (!(period >= 1 && period <= S.trip.days)) { $('#nf-period').focus(); return toast(`مدة الدفعة من يوم إلى ${S.trip.days} يوماً`); }
+    Object.assign(S.nafaqa, { daily, period, cur: $('#nf-cur').value.trim() });
+    // الدفعات المحفوظة بلا أي دفعٍ ولا إعفاء تتبع الإعداد الجديد
+    for (const [k, r] of Object.entries(S.nafaqa.rounds))
+      if (!Object.values(r.paid).some(v => v > 0) && !Object.keys(r.exempt).length) delete S.nafaqa.rounds[k];
+    ui.nfFrom = null; commit(); toast('حُفظ'); scrollTo(0, 0);
+  },
+  nfGo(ds){ if (ds.r) { ui.nfFrom = ds.r; render(); } },
+  nfPick(ds){ nfPayForm(ds.sid, ds.r); },
+  nfToggle(ds){
+    const r = nfRounds().find(x => x.from === ds.r), l = r && nfLines(r).find(x => x.s.id === ds.sid); if (!l) return;
+    const st = nfStore(ds.r);
+    if (l.st === 'ok') { delete st.paid[ds.sid]; commit(); return toast(`أُلغي دفع ${l.s.name}`); }
+    st.paid[ds.sid] = l.due; commit();
+  },
+  nfPay(ds){
+    const r = nfRounds().find(x => x.from === ds.r), s = sheikh(ds.sid); if (!r || !s) return;
+    const amt = ds.full ? Math.round(nfDays(s, r) * r.daily * 100) / 100 : parseFloat($('#nf-amt').value);
+    if (!(amt > 0)) { $('#nf-amt')?.focus(); return toast('اكتب المبلغ'); }
+    const st = nfStore(ds.r); st.paid[ds.sid] = amt; delete st.exempt[ds.sid];
+    closeSheet(); commit(); toast(`${s.name}: ${money(amt)}`);
+  },
+  nfExempt(ds){
+    const st = nfStore(ds.r); if (!st) return;
+    if (st.exempt[ds.sid]) delete st.exempt[ds.sid]; else st.exempt[ds.sid] = true;
+    closeSheet(); commit();
+  },
+  nfClear(ds){ const st = nfStore(ds.r); if (!st) return; delete st.paid[ds.sid]; closeSheet(); commit(); },
+  nfTreasurer(){ if (!S.sheikhs.length) return toast('أضف المشايخ أولاً'); nfTreasurerForm(); },
+  nfSetTreasurer(ds){ S.nafaqa.treasurer = ds.sid || null; closeSheet(); commit(); if (ds.sid) toast(`${nm(ds.sid)} أمين النفقة`); },
+
   amirSheet(){ amirSheet(); },
   amirForm(){ if (!S.sheikhs.length) return toast('أضف المشايخ أولاً'); amirForm(null); },
   editAmir(ds){ const x = S.amirs.find(a => a.id === ds.id); if (x) amirForm(x); },
@@ -2719,7 +2922,7 @@ document.addEventListener('input', e => { const lv = e.target.closest('[data-liv
 
 render();
 if (ui.tab === 'settings') LIVE.trip();
-new MutationObserver(() => { if (ui.tab === 'settings') LIVE.trip(); }).observe($('#view'), { childList: true });
+new MutationObserver(() => { if (ui.tab === 'settings') LIVE.trip(); if (ui.tab === 'nafaqa') LIVE.nf(); }).observe($('#view'), { childList: true });
 
 navigator.storage?.persist?.().catch(() => {});
 /* ============ الاحتفال بالإنجاز ============ */
