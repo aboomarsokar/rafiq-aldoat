@@ -595,6 +595,9 @@ const CATS = [['daily','الأعمال اليومية'],['usul','الأصول'],
 const CATNAME = Object.fromEntries(CATS);
 const CATSHORT = {daily:'اليومية',usul:'الأصول',adab:'الآداب',other:'أخرى'};
 const NUR_WORK = 'الأعمال النورانية لإخراج الجماعات';
+/* الأعمال التي هي كلمةٌ تُلقى أمام الجماعة: لا يُقترح لها من عُلِّم «لا يُلقي الكلمات بعد».
+   هذه علامتها في البداية، ويغيّرها الأمير من تعديل العمل */
+const TALK_WORKS = ['كلام الظهر', 'كلام العصر', 'الإعلان', 'البيان', 'بيان الفجر'];
 const DEFAULT_WORKS = [
   ['آداب المشورة','daily'],['حلقة التعليم','daily'],['كلام الظهر','daily'],['كلام العصر','daily'],
   ['آداب الجولة','daily'],['الإعلان','daily'],['البيان','daily'],['حياة الصحابة','daily'],['بيان الفجر','daily'],['الخدمة','daily'],
@@ -668,8 +671,9 @@ function seed(){
   return { v:1, trip:{ name:'', start: todayStr(), days: 40 }, sheikhs: [], places: [],
     works: DEFAULT_WORKS.map(([name, cat]) => ({ id: uid(), name, cat,
       ...(cat === 'daily' && name === 'الخدمة' ? { team: true } : {}), ...(cat === 'daily' && name === 'الإعلان' ? { opt: true } : {}),
-      ...(cat === 'daily' && name === NUR_WORK ? { opt: true, nur: true } : {}) })),
-    asg: [], teamN: {}, amirs: [], nafaqa: nfBlank(), mig: { khidma: 1, ilan: 1, nur: 1 }, lastBackup: null };
+      ...(cat === 'daily' && name === NUR_WORK ? { opt: true, nur: true } : {}),
+      ...(cat === 'daily' && TALK_WORKS.includes(name) ? { talk: true } : {}) })),
+    asg: [], teamN: {}, amirs: [], nafaqa: nfBlank(), mig: { khidma: 1, ilan: 1, nur: 1, talk: 1 }, lastBackup: null };
 }
 let storageOK = true;
 function load(){ try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch(e){ storageOK = false; return null; } }
@@ -720,6 +724,11 @@ function normalize(d){
       d.works.splice(i + 1, 0, { id: uid(), name: NUR_WORK, cat: 'daily', opt: true, nur: true });
     }
     d.mig.nur = 1;
+  }
+  // علامة «كلمة» على الأعمال المعروفة، مرةً واحدة؛ فإن رفعها الأمير بعدُ لم تعد
+  if (!d.mig.talk && Array.isArray(d.works)) {
+    d.works.forEach(w => { if (w.cat === 'daily' && TALK_WORKS.includes(w.name)) w.talk = true; });
+    d.mig.talk = 1;
   }
   return d;
 }
@@ -825,8 +834,9 @@ function planFor(d){
   let blocked = 0;
   rows.forEach(({ w, a }, i) => {
     if (a && (a.who || a.status === 'missed')) return;
-    const top = rank(w.id, d, a?.id).find(x => x.present);
-    if (!top) { blocked++; return; }
+    const rk = rank(w.id, d, a?.id), top = rk.find(x => x.present && !x.quiet);
+    // لا مقترح: إمّا لا حاضر، وإمّا الحاضرون كلهم لا يُلقون الكلمات بعد فيختار الأمير بيده
+    if (!top) { if (!rk.some(x => x.present)) blocked++; return; }
     plan.set(i, top.s.id);
     const v = { id: `~plan${i}`, date: d, workId: w.id, who: top.s.id, by: null, status: 'pending' };
     S.asg.push(v); tmp.push(v);
@@ -842,7 +852,7 @@ function dayCap(date){
   return p ? Math.ceil(rowsFor(date).length / p) : 1;
 }
 function rank(workId, date, exceptId){
-  const cap = dayCap(date);
+  const cap = dayCap(date), talk = !!work(workId)?.talk;
   return S.sheikhs.map((s, i) => {
     let turns = 0, last = '', total = 0, same = false; const loadNames = [];
     for (const a of S.asg) {
@@ -852,9 +862,10 @@ function rank(workId, date, exceptId){
       if (a.date === date) loadNames.push(work(a.workId)?.name || '');
     }
     const pd = presentDays(s, date) || 1;
-    return { s, i, turns, last, total, loadNames, same, rate: total / pd, present: presentOn(s, date), full: loadNames.length >= cap };
+    return { s, i, turns, last, total, loadNames, same, rate: total / pd, present: presentOn(s, date), full: loadNames.length >= cap,
+      quiet: talk && !!s.noTalk };   // كلمةٌ ومن لا يُلقي الكلمات بعد: لا يُقترح، ويبقى في آخر القائمة ليختاره الأمير بيده
   // من أعطى العمل نفسه في اليوم نفسه يتأخّر عن كل من لم يُعطه اليوم، ولا يُستبعد إن لم يحضر غيره
-  }).sort((x, y) => (y.present - x.present) || (x.same - y.same) || (x.full - y.full) || (x.turns - y.turns) || (x.loadNames.length - y.loadNames.length)
+  }).sort((x, y) => (y.present - x.present) || (x.quiet - y.quiet) || (x.same - y.same) || (x.full - y.full) || (x.turns - y.turns) || (x.loadNames.length - y.loadNames.length)
     || (x.rate - y.rate) || (x.last < y.last ? -1 : x.last > y.last ? 1 : 0) || (x.i - y.i));
 }
 
@@ -1331,7 +1342,7 @@ function viewSheikhs(){
   <ul class="cards">${S.sheikhs.map(s => {
     const r = absenceReason(s, t);
     return `<li><button class="card s-card" data-act="editSheikh" data-sid="${s.id}"><span class="grow"><b>${esc(s.name)}</b><span class="small muted">${esc(periodTxt(s))}</span></span>
-      ${r ? `<span class="chip warn">${esc(r)}</span>` : ''}${I.next}</button></li>`;
+      ${r ? `<span class="chip warn">${esc(r)}</span>` : ''}${s.noTalk ? '<span class="tag soon">لا يُلقي الكلمات بعد</span>' : ''}${I.next}</button></li>`;
   }).join('')}</ul><p class="hint">اضغط الاسم لتعديله، ولتحديد مدة خروجه أو إضافة عذر.</p>`
   : '<div class="empty"><p>لم يُضف أحد بعد.</p></div>'}`;
 }
@@ -1383,6 +1394,8 @@ function sheikhSheet(){
     </div>
     <button class="btn block" style="margin-top:8px" data-act="addExc">${I.plus} إضافة عذر</button>
   </fieldset>
+  <label class="chk"><input type="checkbox" id="sk-notalk" ${d.noTalk ? 'checked' : ''}>
+    <span><b>لا يُلقي الكلمات بعد</b><small>لا يقترحه التطبيق للكلمات (${esc(S.works.filter(w => w.talk && !w.off).map(w => w.name).join('، ') || 'لا أعمال معلَّمة بأنها كلمة')})، ويبقى في دور الأعمال الأخرى. وللأمير أن يعطيه كلمةً بيده متى رآه مستعداً.</small></span></label>
   <div class="sheet-actions"><button class="btn primary" data-act="saveSheikh">حفظ</button>
     ${exists ? '<button class="btn ghost danger" data-act="delSheikh">حذف الشيخ</button>' : ''}</div>`);
   LIVE.sk();
@@ -1398,6 +1411,7 @@ function readSheikhForm(){
     d.from = from === S.trip.start ? null : from; d.to = to === tripEnd() ? null : to;
     if (!d.from && !d.to && from !== S.trip.start) d.from = from;
   } else { d.from = null; d.to = null; }
+  if ($('#sk-notalk')?.checked) d.noTalk = true; else delete d.noTalk;
 }
 
 /* ---------- الأعمال ---------- */
@@ -1410,7 +1424,7 @@ function viewWorks(){
     if (!ws.length && c === 'other') return '';
     return `<h3 class="sec">${label} <small>${ws.length}</small></h3><ul class="cards">${ws.map((w, i) => {
       const u = used(w.id);
-      return `<li class="card w-card${w.off ? ' off' : ''}"><button class="w-name" data-act="editWork" data-w="${w.id}" aria-label="تعديل ${esc(w.name)}">${I.edit}<span>${esc(w.name)}</span>${w.off ? '<span class="tag">موقوف</span>' : ''}</button>
+      return `<li class="card w-card${w.off ? ' off' : ''}"><button class="w-name" data-act="editWork" data-w="${w.id}" aria-label="تعديل ${esc(w.name)}">${I.edit}<span>${esc(w.name)}</span>${w.talk ? '<span class="tag soon">كلمة</span>' : ''}${w.off ? '<span class="tag">موقوف</span>' : ''}</button>
         ${u ? `<span class="small muted">أُعطي ${u}</span>` : ''}
         <button class="ic sm" data-act="moveWork" data-w="${w.id}" data-dir="-1" aria-label="إلى الأعلى" ${i ? '' : 'disabled'}>${I.up}</button>
         <button class="ic sm" data-act="moveWork" data-w="${w.id}" data-dir="1" aria-label="إلى الأسفل" ${i < ws.length - 1 ? '' : 'disabled'}>${I.down}</button></li>`;
@@ -1426,6 +1440,8 @@ function workSheet(w){
     <p class="small muted">«الأعمال اليومية» تُعرض كل يوم. وسائر الأقسام تُضاف لليوم عند إعطائها.</p>
     <label class="chk" id="wk-opt-row"${w.cat === 'daily' ? '' : ' hidden'}><input type="checkbox" id="wk-opt" ${w.opt ? 'checked' : ''}>
       <span><b>اختياري</b><small>يظهر كل يوم، وإن لم يُؤدَّ لا يُنقص من إنجاز اليوم ولا يُنبَّه عليه</small></span></label>
+    <label class="chk"><input type="checkbox" id="wk-talk" ${w.talk ? 'checked' : ''}>
+      <span><b>كلمةٌ تُلقى أمام الجماعة</b><small>لا يُقترح لها من عُلِّم في صفحته «لا يُلقي الكلمات بعد»</small></span></label>
     <div class="sheet-actions"><button class="btn primary" data-act="saveWork" data-w="${w.id}">حفظ</button>
     ${isNew ? '' : has ? `<p class="small muted" style="margin:8px 0 0">لهذا العمل ${recN === 1 ? 'سجلٌّ واحد' : recN === 2 ? 'سجلّان' : recN + ' سجلّات'} في التوزيع. إيقافه يُخفيه من الأيام القادمة ويُبقي سجلّه في الكشوف، وحذفه يمحو سجلّه أيضاً.</p>
       <button class="btn ghost" data-act="toggleWork" data-w="${w.id}">${w.off ? 'إعادة تفعيله' : 'إيقافه'}</button>` : ''}
@@ -1709,6 +1725,7 @@ const GUIDE = [
     <li>من <b>الإعدادات ← الخروج</b> اكتب يوم البداية والمدة (3 أيام، 40 يوماً، 4 أشهر…) واضغط «حفظ».</li>
     <li>من <b>المشايخ ← إضافة</b> اكتب اسم كل شيخ في سطر، ثم «إضافة».</li>
     <li>من التحق متأخراً أو رجع قبل الجماعة: اضغط اسمه واختر «مدة خاصة»؛ فلا يُوزَّع عليه خارجها.</li>
+    <li>من لا يُحسن الكلمات بعد: اضغط اسمه وعلّم «لا يُلقي الكلمات بعد»؛ فلا يُقترح للبيان والكلام والإعلان، ويبقى في التعليم والخدمة وغيرها حتى يتدرّب. وتُغيَّر الأعمال التي هي كلمات من «الأعمال».</li>
     <li>قائمة الأعمال جاهزة؛ ويمكن تعديلها من <b>الأعمال</b>.</li></ol>`],
   ['كل يوم: التوزيع والتعليم', `<ol>
     <li>افتح <b>اليوم</b>. في كل عملٍ فارغ يظهر <b>«مقترح: فلان»</b>: شيخٌ حاضر لم يتولّه بعد، أو من تولّاه أقلّ من غيره، ولا يُقترح واحدٌ لأعمالٍ كثيرة. اضغط <b>«اعتمد الكل»</b> لتوزيعها كلها، أو اضغط اسم المقترح لتختار غيره.</li>
@@ -2731,9 +2748,13 @@ const A = {
     const name = $('#wk-name').value.trim(), cat = $('#wk-cat').value;
     if (!name) return toast('اكتب اسم العمل');
     if (S.works.some(w => w.name === name && w.cat === cat && w.id !== ds.w)) return toast('هذا العمل موجود');
-    const opt = cat === 'daily' && !!$('#wk-opt')?.checked;
-    if (ds.w) { const w = work(ds.w); w.name = name; w.cat = cat; if (opt) w.opt = true; else delete w.opt; }
-    else S.works.push({ id: uid(), name, cat, ...(opt ? { opt: true } : {}) });
+    const opt = cat === 'daily' && !!$('#wk-opt')?.checked, talk = !!$('#wk-talk')?.checked;
+    if (ds.w) {
+      const w = work(ds.w); w.name = name; w.cat = cat;
+      if (opt) w.opt = true; else delete w.opt;
+      if (talk) w.talk = true; else delete w.talk;
+    }
+    else S.works.push({ id: uid(), name, cat, ...(opt ? { opt: true } : {}), ...(talk ? { talk: true } : {}) });
     closeSheet(); commit();
   },
   toggleWork(ds){ const w = work(ds.w); w.off = !w.off; closeSheet(); commit(); },
@@ -2944,9 +2965,9 @@ function openPicker(ds, mode){
     const busy = w.team && mode === 'who' && x.same;
     const reason = !x.present ? absenceReason(x.s, d) : busy ? `في ${w.name} اليوم` : '';
     let badge = '';
-    if (x.present && !busy && !suggested) { suggested = true; badge = '<span class="badge">مقترح</span>'; }
+    if (x.present && !busy && !x.quiet && !suggested) { suggested = true; badge = '<span class="badge">مقترح</span>'; }
     const cur = (mode === 'who' ? a?.who : a?.by) === x.s.id;
-    const sub = x.turns ? `تولّاه ${timesWord(x.turns)}${x.last ? ` · آخرها اليوم ${dayNo(x.last)}` : ''}` : 'لم يتولّه بعد';
+    const sub = (x.quiet ? 'لا يُلقي الكلمات بعد · ' : '') + (x.turns ? `تولّاه ${timesWord(x.turns)}${x.last ? ` · آخرها اليوم ${dayNo(x.last)}` : ''}` : 'لم يتولّه بعد');
     const loadT = x.loadNames.length ? ` · عليه اليوم: ${x.loadNames.join('، ')}` : '';
     return `<button class="pick${cur ? ' cur' : ''}" data-act="choose" data-mode="${mode}" data-sid="${x.s.id}" data-w="${w.id}"${a ? ` data-a="${a.id}"` : ''} ${x.present && !busy ? '' : 'disabled'}>
       <span class="p-name">${esc(x.s.name)} ${badge}</span>
