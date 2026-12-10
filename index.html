@@ -297,6 +297,18 @@ a.btn{text-decoration:none;color:inherit}
 .about .dev{margin:4px 0 10px;font-size:15px}
 
 /* الرئيسية */
+/* الكتاب في «المواد المقروءة»: بألوان بطاقة الخروج، ليُعرف أنه كتابٌ لا مادةُ عمل */
+.book-card{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:14px;border:0;border-radius:16px;background:var(--hero);color:var(--hero-ink);box-shadow:var(--shadow)}
+.book-card .grow{flex:1;min-width:0;line-height:1.45}
+.book-card small{display:block;font-size:12px;opacity:.8;letter-spacing:0}
+.book-card b{display:block;font-family:var(--display);font-weight:700;font-size:21px;line-height:1.3}
+.book-card .grow > span{display:block;font-size:13.5px;opacity:.9}
+.book-card em{display:block;font-style:normal;font-size:12.5px;opacity:.75;margin-top:4px;font-variant-numeric:tabular-nums}
+.book-card > svg.i{flex:none;width:18px;height:18px;opacity:.8}
+.book-cover{flex:none;display:grid;place-items:center;width:52px;height:68px;border-radius:10px 4px 4px 10px;background:var(--hero-ink);color:var(--hero);box-shadow:inset -5px 0 0 color-mix(in srgb,var(--hero) 22%,transparent)}
+.book-cover svg.i{width:24px;height:24px}
+.book-card:active{transform:scale(.99)}
+.lib-h{font-family:var(--display);font-size:16px;margin:20px 2px 4px}
 .hero{background:var(--hero);color:var(--hero-ink);border-radius:18px;padding:16px 16px 14px;margin-bottom:14px}
 .hero-name{display:block;font-size:13.5px;opacity:.85;line-height:1.4}
 .hero b{display:block;font-family:var(--display);font-weight:700;font-size:28px;line-height:1.25;margin:2px 0}
@@ -2263,8 +2275,35 @@ function readingSheet(name){
     ${Object.keys(READING).length > 1 ? `<button class="btn ghost" data-act="libSheet">${I.book} كل المواد</button>` : ''}</div>`);
   $('#sheet-body').scrollTop = 0; document.querySelector('.sheet-card').scrollTop = 0;
 }
+/* ---------- الكتب ----------
+   ملفّ PDF كما طُبع، يفتحه قارئ الهاتف. يحفظه عامل الخدمة في ذاكرةٍ منفصلة عند أول فتح،
+   فيُقرأ بعده دون إنترنت ولا يُعاد تنزيله مع التحديثات (انظر BOOKS في sw.js) */
+const BOOKS = [{ id: 'sifat', path: './books/sifat-sitt.pdf', file: 'الصفات الست.pdf', short: 'الصفات الست',
+  title: 'الصفات الست في الدعوة إلى الله وبعض الآداب الإسلامية', by: 'جمع وإعداد محمد بن نايف صلاح · جمعية الصحابة · 1437هـ',
+  pages: 91, size: '1.8 م.ب', about: 'الصفات الست بآياتها وأحاديثها وقصصها، وأصول عمل الدعوة، وبعض الآداب' }];
+const bookSaved = async b => {
+  try { return !!(await (await caches.open('rafiq-aldoat-books')).match(new URL(b.path, location.href).href)); } catch { return false; }
+};
+function bookSheet(id){
+  const b = BOOKS.find(x => x.id === id); if (!b) return;
+  openSheet(b.short, `<p style="margin:0 0 4px"><b>${esc(b.title)}</b></p>
+    <p class="small muted" style="margin:0 0 14px">${esc(b.by)} · ${b.pages} صفحة</p>
+    <a class="btn primary block" href="${b.path}" target="_blank" rel="noopener">${I.book} افتح الكتاب</a>
+    <button class="btn block" data-act="saveBook" data-id="${b.id}" style="margin-top:8px">${I.down} احفظه في ملفات الهاتف</button>
+    <p class="small muted" id="book-state" style="margin:10px 0 0"></p>`);
+  bookSaved(b).then(ok => {
+    const el = $('#book-state'); if (!el) return;
+    el.textContent = ok ? '✓ محفوظٌ في التطبيق، يُقرأ دون إنترنت.'
+      : `يُنزَّل عند أول فتحٍ والإنترنت متصل (${b.size})، ثم يُقرأ دون إنترنت. ولتبقى نسخةٌ في ملفات الهاتف اضغط «احفظه في ملفات الهاتف».`;
+  });
+}
+
 function libSheet(){
-  openSheet('المواد المقروءة', `<p class="small muted" style="margin:0 0 10px">مادةٌ قصيرة لكل عمل، يقرؤها من يتولّاه قبل أن يقوم به.</p>
+  openSheet('المواد المقروءة', `${BOOKS.map(b => `<button class="book-card" data-act="bookSheet" data-id="${b.id}">
+      <span class="book-cover" aria-hidden="true">${I.book}</span>
+      <span class="grow"><small>كتاب</small><b>${esc(b.short)}</b><span>${esc(b.title.replace(b.short, '').trim())}</span><em>${b.pages} صفحة · يُقرأ دون إنترنت</em></span>${I.next}</button>`).join('')}
+    <h3 class="lib-h">مادة كل عمل</h3>
+    <p class="small muted" style="margin:0 0 10px">مادةٌ قصيرة لكل عمل، يقرؤها من يتولّاه قبل أن يقوم به.</p>
     <ul class="cards">${Object.keys(READING).map(n => `<li><button class="card s-card" data-act="openReading" data-name="${esc(n)}">${I.book}<span class="grow"><b>${esc(n)}</b><span class="small muted">${esc(READING[n].about)}</span></span>${I.next}</button></li>`).join('')}
     <li><button class="card s-card" data-act="hidayatSheet">${I.home}<span class="grow"><b>هدايات الراجعين</b><span class="small muted">تُقرأ على الجماعة في آخر أيام الخروج قبل الرجوع.</span></span>${I.next}</button></li></ul>`);
 }
@@ -2431,13 +2470,13 @@ async function dayImage(d){
   g.fillStyle = v('--muted') || '#888'; F(400, 26); T('رفيق الدعاة', W / 2, H - 60, 'center');
   return new Promise(res => c.toBlob(res, 'image/png'));
 }
-async function shareFile(file, title){
+async function shareFile(file, title, savedMsg = 'حُفظت الصورة في التنزيلات'){
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   const url = URL.createObjectURL(file), a = document.createElement('a');
   a.href = url; a.download = file.name; document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 3000); toast('حُفظت الصورة في التنزيلات');
+  setTimeout(() => URL.revokeObjectURL(url), 3000); toast(savedMsg);
 }
 async function shareText(text){
   if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -2785,6 +2824,17 @@ const A = {
     if (!confirm(`حذف «${p.name}» من أماكن الخروج؟ تُضمّ أيامه إلى المسجد الذي قبله.`)) return;
     S.places = S.places.filter(x => x.id !== p.id); commit(); placesSheet();
   },
+  /* الكتب */
+  bookSheet(ds){ bookSheet(ds.id); },
+  async saveBook(ds){
+    const b = BOOKS.find(x => x.id === ds.id); if (!b) return;
+    toast('يُجهَّز الكتاب…');
+    try {
+      const res = await fetch(b.path); if (!res.ok) throw new Error(res.status);
+      await shareFile(new File([await res.blob()], b.file, { type: 'application/pdf' }), b.short, 'حُفظ الكتاب في التنزيلات');
+    } catch { toast('تعذّر تنزيله الآن؛ جرّب والإنترنت متصل'); }
+  },
+
   /* النفقة */
   nfNew(){ if (!S.sheikhs.length) return toast('أضف المشايخ أولاً'); nfColForm(); },
   nfEdit(ds){ nfColForm(ds.c); },

@@ -1,6 +1,9 @@
 // رفيق الدعاة — عامل الخدمة: يحفظ ملفات البرنامج ليعمل دون إنترنت.
 // غيّر رقم الإصدار عند كل تعديل على الملفات ليُحدَّث البرنامج على الهواتف.
-const CACHE = 'rafiq-aldoat-v27';
+const CACHE = 'rafiq-aldoat-v28';
+// الكتب في ذاكرةٍ لا تتبع رقم الإصدار: تُنزَّل مرةً عند أول فتح، ولا يُعاد تنزيلها مع كل تحديث.
+// إن تغيّر كتابٌ فليُرفع باسم ملفٍّ جديد.
+const BOOKS = 'rafiq-aldoat-books';
 const FONTS = [400, 500, 600, 700].flatMap(w => [`./fonts/plex-arabic-${w}-arabic.woff2`, `./fonts/plex-arabic-${w}-latin.woff2`]);
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
   './fonts/komission-black.otf', ...FONTS];
@@ -14,7 +17,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== BOOKS).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -22,7 +25,21 @@ self.addEventListener('activate', e => {
 // الباقي: المخزَّن أولاً.
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  // الكتب قبل الصفحة: فتحُ الكتاب تنقّلٌ، ولولا هذا لخُزّن الكتاب مكان index.html.
+  // يُطلب الملف كاملاً بلا Range، لأن الذاكرة لا تقبل جزءاً من ملف، وقارئ PDF يقبل الكامل.
+  if (url.pathname.includes('/books/')) {
+    e.respondWith((async () => {
+      const cache = await caches.open(BOOKS), key = url.origin + url.pathname;
+      const hit = await cache.match(key);
+      if (hit) return hit;
+      const res = await fetch(key);
+      if (res.status === 200) await cache.put(key, res.clone());
+      return res;
+    })());
+    return;
+  }
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
