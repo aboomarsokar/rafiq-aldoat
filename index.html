@@ -307,6 +307,8 @@ a.btn{text-decoration:none;color:inherit}
 .book-card > svg.i{flex:none;width:18px;height:18px;opacity:.8}
 .book-cover{flex:none;display:grid;place-items:center;width:52px;height:68px;border-radius:10px 4px 4px 10px;background:var(--hero-ink);color:var(--hero);box-shadow:inset -5px 0 0 color-mix(in srgb,var(--hero) 22%,transparent)}
 .book-cover svg.i{width:24px;height:24px}
+.book-cover:has(img){width:60px;height:85px;overflow:hidden;border-radius:3px 6px 6px 3px;background:#fff;box-shadow:0 4px 10px rgba(0,0,0,.25),inset 3px 0 0 rgba(0,0,0,.08)}
+.book-cover img{display:block;width:100%;height:100%;object-fit:cover}
 .book-card:active{transform:scale(.99)}
 .lib-h{font-family:var(--display);font-size:16px;margin:20px 2px 4px}
 .hero{background:var(--hero);color:var(--hero-ink);border-radius:18px;padding:16px 16px 14px;margin-bottom:14px}
@@ -2571,7 +2573,7 @@ function readingSheet(name){
 /* ---------- الكتب ----------
    ملفّ PDF كما طُبع، يفتحه قارئ الهاتف. يحفظه عامل الخدمة في ذاكرةٍ منفصلة عند أول فتح،
    فيُقرأ بعده دون إنترنت ولا يُعاد تنزيله مع التحديثات (انظر BOOKS في sw.js) */
-const BOOKS = [{ id: 'sifat', path: './books/sifat-sitt.pdf', file: 'الصفات الست.pdf', short: 'الصفات الست',
+const BOOKS = [{ id: 'sifat', path: './books/sifat-sitt.pdf', cover: './cover-sifat-sitt.jpg', file: 'الصفات الست.pdf', short: 'الصفات الست',
   title: 'الصفات الست في الدعوة إلى الله وبعض الآداب الإسلامية', by: 'جمع وإعداد محمد بن نايف صلاح · جمعية الصحابة · 1437هـ',
   pages: 91, size: '1.8 م.ب', about: 'الصفات الست بآياتها وأحاديثها وقصصها، وأصول عمل الدعوة، وبعض الآداب' }];
 const bookSaved = async b => {
@@ -2593,7 +2595,7 @@ function bookSheet(id){
 
 function libSheet(){
   openSheet('المواد المقروءة', `${BOOKS.map(b => `<button class="book-card" data-act="bookSheet" data-id="${b.id}">
-      <span class="book-cover" aria-hidden="true">${I.book}</span>
+      <span class="book-cover" aria-hidden="true">${b.cover ? `<img src="${b.cover}" alt="" width="60" height="85">` : I.book}</span>
       <span class="grow"><small>كتاب</small><b>${esc(b.short)}</b><span>${esc(b.title.replace(b.short, '').trim())}</span><em>${b.pages} صفحة · يُقرأ دون إنترنت</em></span>${I.next}</button>`).join('')}
     <h3 class="lib-h">مادة كل عمل</h3>
     <p class="small muted" style="margin:0 0 10px">مادةٌ قصيرة لكل عمل، يقرؤها من يتولّاه قبل أن يقوم به.</p>

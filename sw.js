@@ -1,11 +1,11 @@
 // رفيق الدعاة — عامل الخدمة: يحفظ ملفات البرنامج ليعمل دون إنترنت.
 // غيّر رقم الإصدار عند كل تعديل على الملفات ليُحدَّث البرنامج على الهواتف.
-const CACHE = 'rafiq-aldoat-v34';
+const CACHE = 'rafiq-aldoat-v35';
 // الكتب في ذاكرةٍ لا تتبع رقم الإصدار: تُنزَّل مرةً عند أول فتح، ولا يُعاد تنزيلها مع كل تحديث.
 // إن تغيّر كتابٌ فليُرفع باسم ملفٍّ جديد.
 const BOOKS = 'rafiq-aldoat-books';
 const FONTS = [400, 500, 600, 700].flatMap(w => [`./fonts/plex-arabic-${w}-arabic.woff2`, `./fonts/plex-arabic-${w}-latin.woff2`]);
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './cover-sifat-sitt.jpg',
   './fonts/komission-black.otf', ...FONTS];
 
 // يُخبر الصفحات المفتوحة بتقدّم التنزيل، لتُظهر «يجري تنزيل نسخة جديدة… N%»
