@@ -488,6 +488,12 @@ a.btn{text-decoration:none;color:inherit}
 
 #toast{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px);text-align:center}
 #toast.show{opacity:1}
+#upd{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));z-index:40;background:var(--accent-soft);color:var(--ink);border:1px solid var(--accent);border-radius:14px;padding:10px 14px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+#upd .upd-row{display:flex;align-items:center;gap:8px;color:var(--accent)}
+#upd .upd-row b{color:var(--ink);font-variant-numeric:tabular-nums}
+#upd small{display:block;margin-top:2px;color:var(--muted);font-size:13px}
+#upd .upd-bar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--accent) 18%,transparent);margin-top:8px;overflow:hidden}
+#upd .upd-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -523,7 +529,7 @@ header .install{animation:inst-pulse 1.8s ease-out infinite}
    (table-layout:fixed) فلا يُقصّ منها عمود؛ وإن كثرت الأعمال صارت عناوينها رأسيّة. */
 @page{size:A4 portrait;margin:12mm 10mm}
 @media print{
-  .top,.tabs,.noprint,#sheet,#toast,.hint.scr{display:none!important}
+  .top,.tabs,.noprint,#sheet,#toast,#upd,.hint.scr{display:none!important}
   /* :not([data-print]) يرفع الأولوية فوق قواعد المظهر الداكن: الورقة بيضاء دائماً */
   :root:not([data-print]){--bg:#fff;--card:#fff;--ink:#111;--muted:#444;--line:#bbb;--accent:#2e6a4d;--accent-soft:#e2eee6;--zero:#eee;--zero-ink:#111;--sw:#9a650f;--shadow:none;color-scheme:light}
   body{padding:0;font-size:12px;background:#fff}
@@ -586,6 +592,11 @@ header .install{animation:inst-pulse 1.8s ease-out infinite}
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="upd" role="status" aria-live="polite" hidden>
+  <div class="upd-row"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></svg><b>يجري تنزيل نسخة جديدة… <span id="upd-pct"></span></b></div>
+  <small>لا تقطع الإنترنت. يُعاد فتح التطبيق وحده بعد اكتمالها، وبياناتك كما هي.</small>
+  <div class="upd-bar"><i id="upd-fill"></i></div>
+</div>
 <input type="file" id="import-file" accept="application/json,.json" hidden data-change="importFile">
 
 <script>
@@ -3376,8 +3387,27 @@ if (!isStandalone() && location.protocol !== 'file:') {
   setTimeout(() => { if (!sheetOpen && !isStandalone()) installIntro(); }, 250);
 }
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:')
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+/* التحديث أمام المستخدم: يُسأل عن نسخةٍ جديدة عند الفتح وكلما عاد التطبيق إلى الشاشة،
+   فإن وُجدت ظهر «يجري تنزيل نسخة جديدة… N%»، ثم يعيد عاملُ الخدمة فتح الصفحة وحده بعد اكتمالها. */
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const bar = $('#upd'), had = !!navigator.serviceWorker.controller;  // أول تثبيتٍ ليس تحديثاً
+  const show = pct => { if (!had) return; bar.hidden = false; $('#upd-pct').textContent = pct == null ? '' : `${pct}%`; $('#upd-fill').style.width = `${pct || 0}%`; };
+  navigator.serviceWorker.addEventListener('message', e => {
+    const m = e.data || {};
+    if (m.t === 'sw-progress') { show(Math.floor(m.done * 100 / m.total)); if (had && m.done === m.total) try { localStorage.setItem('rafiq-aldoat-updated', '1'); } catch {} }
+    if (m.t === 'sw-failed') { bar.hidden = true; if (had) toast('تعذّر تنزيل النسخة الجديدة، وسيُعاد المحاولة لاحقاً'); }
+  });
+  try { if (localStorage.getItem('rafiq-aldoat-updated')) { localStorage.removeItem('rafiq-aldoat-updated'); setTimeout(() => toast('حُدِّث التطبيق إلى النسخة الجديدة'), 300); } } catch {}
+  addEventListener('load', async () => {
+    const reg = await navigator.serviceWorker.register('sw.js').catch(() => null); if (!reg) return;
+    const watch = w => { if (w?.state === 'installing') { show(null); w.addEventListener('statechange', () => { if (w.state === 'redundant') bar.hidden = true; }); } };
+    watch(reg.installing); reg.addEventListener('updatefound', () => watch(reg.installing));
+    let last = Date.now();
+    const check = () => { if (Date.now() - last < 60000) return; last = Date.now(); reg.update().catch(() => {}); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    addEventListener('online', check);
+  });
+}
 </script>
 </body>
 </html>

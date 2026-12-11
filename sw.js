@@ -1,6 +1,6 @@
 // رفيق الدعاة — عامل الخدمة: يحفظ ملفات البرنامج ليعمل دون إنترنت.
 // غيّر رقم الإصدار عند كل تعديل على الملفات ليُحدَّث البرنامج على الهواتف.
-const CACHE = 'rafiq-aldoat-v31';
+const CACHE = 'rafiq-aldoat-v32';
 // الكتب في ذاكرةٍ لا تتبع رقم الإصدار: تُنزَّل مرةً عند أول فتح، ولا يُعاد تنزيلها مع كل تحديث.
 // إن تغيّر كتابٌ فليُرفع باسم ملفٍّ جديد.
 const BOOKS = 'rafiq-aldoat-books';
@@ -8,17 +8,35 @@ const FONTS = [400, 500, 600, 700].flatMap(w => [`./fonts/plex-arabic-${w}-arabi
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
   './fonts/komission-black.otf', ...FONTS];
 
+// يُخبر الصفحات المفتوحة بتقدّم التنزيل، لتُظهر «يجري تنزيل نسخة جديدة… N%»
+const tell = async msg => (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).forEach(c => c.postMessage(msg));
+
 // cache:'reload' يتخطّى ذاكرة المتصفح فيُخزَّن الإصدار الجديد فعلاً لا نسخةٌ قديمة منه.
+// ملفاً ملفاً لا addAll، ليُعدّ ما وصل؛ وفشلُ ملفٍ واحد يُفشل التثبيت كلَّه فتبقى النسخة السابقة سليمة.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE)
-    .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
-    .then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    let done = 0;
+    await Promise.all(FILES.map(async f => {
+      const res = await fetch(new Request(f, { cache: 'reload' }));
+      if (!res.ok) throw new Error(`${f}: ${res.status}`);
+      await c.put(f, res);
+      tell({ t: 'sw-progress', done: ++done, total: FILES.length });
+    }));
+    await self.skipWaiting();
+  })().catch(async err => { await caches.delete(CACHE); tell({ t: 'sw-failed' }); throw err; }));
 });
 
+// بعد التفعيل: إن كانت نسخةٌ سابقةٌ مخزَّنة فهذا تحديث، فتُعاد الصفحات المفتوحة لتعمل بالجديد.
+// يُعاد فتحها من هنا لا من الصفحة، لأن الصفحات القديمة لا تعرف أن تعيد نفسها.
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== BOOKS).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const old = (await caches.keys()).filter(k => k !== CACHE && k !== BOOKS);
+    await Promise.all(old.map(k => caches.delete(k)));
+    await self.clients.claim();
+    if (!old.length) return;
+    for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {});
+  })());
 });
 
 // الصفحة: الشبكة أولاً (مع التحقق من الخادم لا من ذاكرة المتصفح) بمهلة قصيرة، ثم المخزَّن دون إنترنت.
