@@ -685,7 +685,7 @@ function seed(){
       ...(cat === 'daily' && name === 'الخدمة' ? { team: true } : {}), ...(cat === 'daily' && name === 'الإعلان' ? { opt: true } : {}),
       ...(cat === 'daily' && name === NUR_WORK ? { opt: true, nur: true } : {}),
       ...(cat === 'daily' && TALK_WORKS.includes(name) ? { talk: true } : {}) })),
-    asg: [], teamN: {}, amirs: [], nafaqa: nfBlank(), mig: { khidma: 1, ilan: 1, nur: 1, talk: 1 }, lastBackup: null };
+    asg: [], teamN: {}, amirs: [], nafaqa: nfBlank(), mig: { khidma: 1, khidma2: 1, ilan: 1, nur: 1, talk: 1 }, lastBackup: null };
 }
 let storageOK = true;
 function load(){ try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch(e){ storageOK = false; return null; } }
@@ -719,6 +719,18 @@ function normalize(d){
       d.works.splice(i + 1, 0, { id: uid(), name: 'الخدمة', cat: 'daily', team: true });
     }
     d.mig.khidma = 1;
+  }
+  // «الخدمة» مكرّرة: من أضافها عملاً يومياً عادياً قبل أن تصير فريقاً بقيت عنده بطاقتان باسمٍ واحد.
+  // اليوميةُ العادية تُدمج في بطاقة الفريق بسجلّها، وغيرُ اليومية تصير «آداب الخدمة». مرةً واحدة.
+  if (!d.mig.khidma2 && Array.isArray(d.works)) {
+    const team = d.works.find(w => w.team);
+    if (team) for (const w of d.works.filter(x => x !== team && x.name.trim() === team.name)) {
+      const into = w.cat === 'daily' ? team : d.works.find(x => x.name === 'آداب الخدمة' && x !== w);
+      if (!into) { w.name = 'آداب الخدمة'; continue; }
+      (d.asg || []).forEach(a => { if (a.workId === w.id) a.workId = into.id; });
+      d.works = d.works.filter(x => x !== w);
+    }
+    d.mig.khidma2 = 1;
   }
   // «الإعلان» عملٌ يوميّ اختياري قبل البيان؛ يُضاف مرةً واحدة لمن بدأ قبله، فإن حذفه المستخدم لم يعد
   if (!d.mig.ilan && Array.isArray(d.works)) {
@@ -3006,7 +3018,7 @@ const A = {
   saveWork(ds){
     const name = $('#wk-name').value.trim(), cat = $('#wk-cat').value;
     if (!name) return toast('اكتب اسم العمل');
-    if (S.works.some(w => w.name === name && w.cat === cat && w.id !== ds.w)) return toast('هذا العمل موجود');
+    if (S.works.some(w => w.name === name && (w.cat === cat || w.team) && w.id !== ds.w)) return toast('هذا العمل موجود');
     const opt = cat === 'daily' && !!$('#wk-opt')?.checked, talk = !!$('#wk-talk')?.checked;
     if (ds.w) {
       const w = work(ds.w); w.name = name; w.cat = cat;
