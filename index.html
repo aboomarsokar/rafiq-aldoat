@@ -597,7 +597,7 @@ header .install{animation:inst-pulse 1.8s ease-out infinite}
   <small>لا تقطع الإنترنت. يُعاد فتح التطبيق وحده بعد اكتمالها، وبياناتك كما هي.</small>
   <div class="upd-bar"><i id="upd-fill"></i></div>
 </div>
-<input type="file" id="import-file" accept="application/json,.json" hidden data-change="importFile">
+<input type="file" id="import-file" hidden data-change="importFile">
 
 <script>
 'use strict';
@@ -685,7 +685,7 @@ function seed(){
       ...(cat === 'daily' && name === 'الخدمة' ? { team: true } : {}), ...(cat === 'daily' && name === 'الإعلان' ? { opt: true } : {}),
       ...(cat === 'daily' && name === NUR_WORK ? { opt: true, nur: true } : {}),
       ...(cat === 'daily' && TALK_WORKS.includes(name) ? { talk: true } : {}) })),
-    asg: [], teamN: {}, amirs: [], nafaqa: nfBlank(), mig: { khidma: 1, khidma2: 1, ilan: 1, nur: 1, talk: 1 }, lastBackup: null };
+    asg: [], teamN: {}, amirs: [], nafaqa: nfBlank(), mig: { khidma: 1, khidma2: 1, khidma3: 1, ilan: 1, nur: 1, talk: 1 }, lastBackup: null };
 }
 let storageOK = true;
 function load(){ try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch(e){ storageOK = false; return null; } }
@@ -731,6 +731,11 @@ function normalize(d){
       d.works = d.works.filter(x => x !== w);
     }
     d.mig.khidma2 = 1;
+  }
+  // ومن حذف بطاقة الفريق وأبقى «الخدمة» العادية: تعود هي فريقاً بسجلّها. مرةً واحدة
+  if (!d.mig.khidma3 && Array.isArray(d.works)) {
+    if (!d.works.some(w => w.team)) { const w = d.works.find(x => x.cat === 'daily' && x.name.trim() === 'الخدمة'); if (w) w.team = true; }
+    d.mig.khidma3 = 1;
   }
   // «الإعلان» عملٌ يوميّ اختياري قبل البيان؛ يُضاف مرةً واحدة لمن بدأ قبله، فإن حذفه المستخدم لم يعد
   if (!d.mig.ilan && Array.isArray(d.works)) {
@@ -3214,8 +3219,11 @@ const CH = {
   workRepPick(el){ const v = el.value; el.value = ''; if (v) workReport(v); },
   async importFile(el){
     const f = el.files[0]; el.value = ''; if (!f) return;
+    // لا يُقيَّد نوع الملف في المنتقي: أندرويد يُعتّم ملف .json الآتي من واتساب فلا يُختار؛ والفحص هنا
+    let j;
+    try { j = JSON.parse(await f.text()); } catch { return alert(`«${f.name}» ليس ملف نسخة احتياطية. اختر الملف الذي اسمه يبدأ بـ rafiq-aldoat وينتهي بـ .json`); }
     try {
-      const j = JSON.parse(await f.text()), d = j.data;
+      const d = j.data;
       if (j.app !== 'rafiq-aldoat' || !d || !Array.isArray(d.sheikhs) || !Array.isArray(d.works) || !Array.isArray(d.asg) || !d.trip) throw 0;
       if (!confirm(`نسخة ${j.exportedAt ? 'محفوظة في ' + fmt(j.exportedAt.slice(0, 10)) : ''} فيها ${d.sheikhs.length} مشايخ و${d.asg.length} سجلاً. ستحلّ محلّ ما على الهاتف الآن. متابعة؟`)) return;
       S = normalize(d); ui.date = clampDate(todayStr()); ui.repDay = null; ui.tab = 'home'; commit(); toast('استُعيدت النسخة');
