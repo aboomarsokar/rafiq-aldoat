@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2e6a4d">
-<script>try{const t=localStorage.getItem('rafiq-aldoat-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem('rafiq-aldoat-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;const f=+localStorage.getItem('rafiq-aldoat-font');if(f===1.1||f===1.2)document.documentElement.style.zoom=f}catch(e){}</script>
 <meta name="description" content="برنامج رفيق الدعاة لتنظيم أعمال الخارجين في سبيل الله">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -79,7 +79,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .logo{width:38px;height:38px;border-radius:11px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
 .logo svg{width:22px;height:22px}
 .brand{flex:1;min-width:0}
-.top h1{font-family:var(--display);font-weight:700;font-size:22px;margin:0;line-height:1.2;letter-spacing:0}
+.top h1{font-family:var(--display);font-weight:700;font-size:22px;margin:0;line-height:1.2;letter-spacing:0;white-space:nowrap}
 /* العناوين بخط KOMission: وزنٌ واحدٌ ثقيل، فلا يُعطى إلا لما يستحق أن يكون عنواناً */
 .dayinfo b,.bar h2,.empty h2,.panel h2,.cheer b,.sec{font-family:var(--display);font-weight:700;letter-spacing:0}
 .top p{margin:1px 0 0;font-size:12.5px;color:var(--muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -290,6 +290,7 @@ fieldset.fld>legend+*{clear:both}
 .quick button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
 .panel h2{margin:0 0 10px;font-size:16px}
+.panel .fs-h{margin:16px 0 8px;font-size:15px}
 .panel p{margin:0 0 10px}
 .row-btns{display:flex;gap:8px;flex-wrap:wrap}
 .row-btns .btn{flex:1}
@@ -425,7 +426,7 @@ a.btn{text-decoration:none;color:inherit}
 .rd cite{display:block;font-style:normal;font-size:12.5px;color:var(--muted);margin-top:2px}
 .rd-book{margin:4px 0 0;text-decoration:none}
 .theme-seg{margin-bottom:8px}
-.theme-seg button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px}
+.theme-seg button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding-inline:6px}
 .theme-seg svg.i{width:17px;height:17px}
 
 /* دليل الاستخدام */
@@ -896,7 +897,8 @@ function rank(workId, date, exceptId){
     return { s, i, turns, last, total, loadNames, same, rate: total / pd, present: presentOn(s, date), full: loadNames.length >= cap,
       quiet: talk && !!s.noTalk };   // كلمةٌ ومن لا يُلقي الكلمات بعد: لا يُقترح، ويبقى في آخر القائمة ليختاره الأمير بيده
   // من أعطى العمل نفسه في اليوم نفسه يتأخّر عن كل من لم يُعطه اليوم، ولا يُستبعد إن لم يحضر غيره
-  }).sort((x, y) => (y.present - x.present) || (x.quiet - y.quiet) || (x.same - y.same) || (x.full - y.full) || (x.turns - y.turns) || (x.loadNames.length - y.loadNames.length)
+  // ومن تولّى العمل قبلُ يتأخّر عن كل من لم يتولّه بعد، ولو كان هذا مثقلاً اليوم (طلبُ المستخدمين: «من تولّى يظهر أسفل القائمة»)
+  }).sort((x, y) => (y.present - x.present) || (x.quiet - y.quiet) || (x.same - y.same) || ((x.turns > 0) - (y.turns > 0)) || (x.full - y.full) || (x.turns - y.turns) || (x.loadNames.length - y.loadNames.length)
     || (x.rate - y.rate) || (x.last < y.last ? -1 : x.last > y.last ? 1 : 0) || (x.i - y.i));
 }
 
@@ -1701,7 +1703,9 @@ function viewSettings(){
   <div class="panel"><h2>المظهر</h2>
     <div class="seg theme-seg" role="group" aria-label="المظهر">${[['auto', 'حسب الهاتف', I.auto], ['light', 'فاتح', I.sun], ['dark', 'داكن', I.moon]]
       .map(([v, l, i]) => `<button data-act="setTheme" data-theme="${v}" aria-pressed="${themePref() === v}">${i}${l}</button>`).join('')}</div>
-    <p class="small muted" style="margin:0">«حسب الهاتف» يصير داكناً حين يكون الهاتف على الوضع الداكن.</p></div>
+    <p class="small muted" style="margin:0">«حسب الهاتف» يصير داكناً حين يكون الهاتف على الوضع الداكن.</p>
+    <h3 class="fs-h">حجم الخط</h3>
+    <div class="seg" role="group" aria-label="حجم الخط">${FONT_SIZES.map(([v, l]) => `<button data-act="setFont" data-f="${v}" aria-pressed="${fontPref() === v}" style="font-size:${Math.round(15 * v)}px">${l}</button>`).join('')}</div></div>
   <div class="panel"><h2>النسخة الاحتياطية</h2>
     <p class="small muted">البيانات محفوظة على هذا الهاتف وحده. احفظ نسخة كل يوم أو يومين وأرسلها لنفسك على واتساب؛ فإن ضاع الهاتف استُعيد منها كل شيء.</p>
     <p class="small">${S.lastBackup ? `آخر نسخة: ${wday(S.lastBackup.slice(0, 10))} ${fmt(S.lastBackup.slice(0, 10))}` : 'لم تُحفظ نسخة بعد.'}</p>
@@ -1725,6 +1729,13 @@ function viewSettings(){
 }
 
 /* ---------- المظهر ---------- */
+/* حجم الخط لهذا الهاتف: يكبّر التطبيق كلَّه بنسبةٍ واحدة (zoom) فتبقى المسافات متناسبة */
+const FONT_KEY = 'rafiq-aldoat-font', FONT_SIZES = [[1, 'عادي'], [1.1, 'كبير'], [1.2, 'أكبر']];
+function fontPref(){ try { const f = +localStorage.getItem(FONT_KEY); return FONT_SIZES.some(([v]) => v === f) ? f : 1; } catch { return 1; } }
+function applyFont(f){
+  document.documentElement.style.zoom = f > 1 ? f : '';
+  try { f > 1 ? localStorage.setItem(FONT_KEY, f) : localStorage.removeItem(FONT_KEY); } catch {}
+}
 const THEME_KEY = 'rafiq-aldoat-theme';
 function themePref(){ try { const t = localStorage.getItem(THEME_KEY); return t === 'light' || t === 'dark' ? t : 'auto'; } catch { return 'auto'; } }
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
@@ -2840,6 +2851,7 @@ const A = {
   goToday(){ ui.date = clampDate(todayStr()); render(); },
   openToday(){ ui.date = clampDate(todayStr()); A.goTab({ tab: 'today' }); },
   setTheme(ds){ applyTheme(ds.theme); render(); },
+  setFont(ds){ applyFont(+ds.f); render(); },
   openReading(ds){ if (work(ds.w)?.nur) return nurSheet(ui.tab === 'today' ? ui.date : undefined); readingSheet(readingKey(ds.name || work(ds.w)?.name)); },
   libSheet(){ libSheet(); },
   hidayatSheet(){ hidayatSheet(); },
