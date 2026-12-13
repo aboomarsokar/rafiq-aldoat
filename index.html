@@ -877,6 +877,15 @@ function planFor(d){
   return { rows, plan, blocked };
 }
 
+/* «بلا عمل اليوم»: الحاضرون الذين لا تكليف لهم في اليوم ولا استبدال، ولا هم مقترحون لسطرٍ فارغ */
+function idleOn(d, rows, plan){
+  const busy = new Set(plan.values());
+  for (const { a } of rows) if (a) { if (a.who) busy.add(a.who); if (a.by) busy.add(a.by); }
+  return S.sheikhs.filter(s => presentOn(s, d) && !busy.has(s.id));
+}
+/* كم مرةً أدّى الشيخ العمل في غير هذا اليوم (المنجز وحده) */
+const pastTurns = (sid, wid, d) => S.asg.filter(a => a.workId === wid && a.date !== d && a.status === 'done' && (a.by || a.who) === sid).length;
+
 /* ترتيب المرشحين لعمل في يوم: من لم يبلغ نصيبه من أعمال اليوم، ثم الأقل تولّياً لهذا العمل،
    ثم الأخف حِملاً اليوم، ثم الأقل نصيباً عموماً، ثم الأبعد عهداً بالعمل */
 function dayCap(date){
@@ -1201,6 +1210,8 @@ function viewToday(){
   const yBanner = isToday ? yesterdayBanner(d) : '';
   const toMark = rows.filter(r => r.a?.who && r.a.status === 'pending').length;
   const place = placeOn(d);
+  // يظهر بعد التوزيع وحده (لا مقترح باقٍ في سطرٍ فارغ)، لئلا تتغيّر الأسماء مع كل اعتماد
+  const idle = !plan.size && rows.some(r => r.a?.who) ? idleOn(d, rows, plan) : [];
   return `${storageBanner()}
   <div class="daybar">
     <button class="ic" data-act="prevDay" aria-label="اليوم السابق" ${n <= 1 ? 'disabled' : ''}>${I.prev}</button>
@@ -1216,6 +1227,9 @@ function viewToday(){
     <button class="btn" data-act="addWork">${I.plus} إضافة عمل</button>
     ${toMark ? `<button class="btn ok-btn" data-act="markAllDone">${I.check} علّم الباقي منجزاً <span class="cnt">${toMark}</span></button>` : ''}
   </div>
+  ${idle.length ? `<section class="panel idle noprint"><h2>بلا عمل اليوم (${idle.length})</h2>
+    <p class="small muted">حاضرون لم يأخذوا عملاً. اضغط الاسم لتعطيه أدباً، أو تكرّر له عملاً، أو تبادله مع من تولّى العمل قبلُ.</p>
+    <div class="chips">${idle.map(s => `<button class="chip warn" data-act="idleSheet" data-sid="${s.id}">${esc(s.name)}</button>`).join('')}</div></section>` : ''}
   <ul class="rows">${rowsHTML(rows)}</ul>
   <section class="panel share-day noprint"><h2>شارك أعمال اليوم ${n}</h2>
     <p class="small muted">من على أي عمل، لترسلها إلى مجموعة الجماعة.</p>
@@ -1772,6 +1786,7 @@ const GUIDE = [
   ['كل يوم: التوزيع والتعليم', `<ol>
     <li>افتح <b>اليوم</b>. في كل عملٍ فارغ يظهر <b>«مقترح: فلان»</b>: شيخٌ حاضر لم يتولّه بعد، أو من تولّاه أقلّ من غيره، ولا يُقترح واحدٌ لأعمالٍ كثيرة. اضغط <b>«اعتمد الكل»</b> لتوزيعها كلها، أو اضغط اسم المقترح لتختار غيره.</li>
     <li>لتغيير أحدهم اضغط اسمه واختر غيره.</li>
+    <li>بعد التوزيع يظهر <b>«بلا عمل اليوم»</b> بأسماء الحاضرين الذين لم يأخذوا عملاً؛ اضغط الاسم لتعطيه أدباً، أو تكرّر له عملاً يومياً، أو تبادله مع من تولّى العمل قبلُ ولم يتولّه هو.</li>
     <li><b>بعد أن يُؤدّى العمل اضغط ${I.check} بجانبه.</b> هذا أهمّ زر في التطبيق: الكشف لا يحسب إلا ما عُلِّم.</li>
     <li>إن أُدّيت الأعمال كلها كما وُزّعت فاضغط <b>«علّم الباقي منجزاً»</b> مرة واحدة.</li>
     <li>نسيتَ يوماً؟ تنقّل بالسهمين أعلى شاشة «اليوم» وعلّمه، ثم اضغط رقم اليوم لتعود إلى اليوم الحالي؛ وتنبّهك الرئيسية إن بقي في الأمس شيء.</li>
@@ -2956,6 +2971,52 @@ const A = {
     commit();
   },
   removeRow(ds){ S.asg = S.asg.filter(a => a.id !== ds.a); closeSheet(); commit(); },
+  /* «بلا عمل اليوم»: أدبٌ أو أصل، أو تكرار عملٍ يومي، أو تبادلٌ مع من تولّى العمل قبلُ أكثر منه */
+  idleSheet(ds){
+    const s = sheikh(ds.sid), d = ui.date; if (!s) return;
+    const can = w => !(w.talk && s.noTalk);
+    const teamFull = S.asg.filter(a => a.date === d && work(a.workId)?.team).length >= 12;
+    const pick = w => {
+      const n = pastTurns(s.id, w.id, d);
+      const why = !can(w) ? 'لا يُلقي الكلمات بعد' : w.team && teamFull ? `اكتملت خانات ${w.name}` : n ? `تولّاه ${timesWord(n)}` : 'لم يتولّه بعد';
+      return `<button class="pick" data-act="idleAdd" data-sid="${s.id}" data-w="${w.id}" ${can(w) && !(w.team && teamFull) ? '' : 'disabled'}>
+        <span class="p-name">${esc(w.name)}</span><span class="p-sub${n ? '' : ' zero'}">${esc(why)}</span></button>`;
+    };
+    // من لم يتولّ العمل بعد أولاً
+    const byTurns = ws => ws.map(w => [w, pastTurns(s.id, w.id, d)]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
+    const extra = byTurns(S.works.filter(w => w.cat !== 'daily' && !w.off));
+    const rep = byTurns(S.works.filter(w => w.cat === 'daily' && !w.off && !w.opt));
+    // تبادل: عملٌ لم يُؤدَّ بعد، ومن عليه تولّاه قبلُ أكثر من هذا
+    const swaps = rowsFor(d)
+      .filter(({ w, a }) => a?.who && a.who !== GUEST && a.status === 'pending' && !a.by && can(w))
+      .map(r => ({ ...r, his: pastTurns(r.a.who, r.w.id, d), mine: pastTurns(s.id, r.w.id, d) }))
+      .filter(x => x.his > x.mine)
+      .sort((x, y) => (x.mine - y.mine) || (y.his - x.his));
+    const swapHTML = swaps.map(({ w, a, nth, his, mine }) => `<button class="pick" data-act="idleSwap" data-sid="${s.id}" data-a="${a.id}">
+        <span class="p-name">${esc(w.name)}${nth > 1 ? ` (${nthWord(nth)})` : ''}</span>
+        <span class="p-sub">بدل ${esc(nm(a.who))}: تولّاه ${timesWord(his)}، و${esc(s.name)} ${mine ? `تولّاه ${timesWord(mine)}` : 'لم يتولّه بعد'}</span></button>`).join('');
+    openSheet(`عملٌ لـ${s.name} اليوم ${dayNo(d)}`,
+      (extra.length ? `<div class="grp">أدبٌ أو أصل</div>${extra.map(pick).join('')}` : '')
+      + (rep.length ? `<div class="grp">تكرار عملٍ يومي</div>${rep.map(pick).join('')}` : '')
+      + `<div class="grp">تبادل مع من تولّاه قبلُ</div>`
+      + (swapHTML || `<p class="small muted">لا تبادل الآن: لم يُكلَّف اليوم أحدٌ بعملٍ تولّاه قبلُ أكثر من ${esc(s.name)}.</p>`));
+  },
+  idleAdd(ds){
+    const w = work(ds.w), d = ui.date; if (!w || !sheikh(ds.sid)) return;
+    if (w.team) {
+      // خانةٌ زائدة في الفريق إن لم تبقَ فيه خانةٌ فارغة
+      const filled = S.asg.filter(a => a.date === d && work(a.workId)?.team).length;
+      if (filled >= teamSize(d)) { const nv = Math.min(12, filled + 1); if (nv === teamAuto(d)) delete S.teamN[d]; else S.teamN[d] = nv; }
+    }
+    S.asg.push({ id: uid(), date: d, workId: w.id, who: ds.sid, by: null, status: 'pending' });
+    closeSheet(); commit(); toast(`أُعطي ${nm(ds.sid)} «${w.name}»`);
+  },
+  idleSwap(ds){
+    const a = S.asg.find(x => x.id === ds.a); if (!a || !sheikh(ds.sid)) return;
+    const was = a.who, w = work(a.workId);
+    a.who = ds.sid;
+    closeSheet(); commit(); toast(`«${w?.name}» صار لـ${nm(ds.sid)}، و${nm(was)} الآن بلا عمل`);
+  },
   /* «اعتمد الاقتراحات»: يحفظ المقترحين الظاهرين في الأسطر الفارغة كما هم */
   fillAll(){
     const { rows, plan, blocked } = planFor(ui.date);
