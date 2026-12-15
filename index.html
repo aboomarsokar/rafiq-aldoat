@@ -415,6 +415,9 @@ a.btn{text-decoration:none;color:inherit}
 .vis-no{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px}
 .vis-chip{background:var(--card);border:1px solid var(--line);font-size:14px;padding:6px 12px;cursor:pointer}
 .vis-out .chip{margin:2px}
+.vis-out svg.i{width:15px;height:15px;vertical-align:-2px;color:var(--accent)}
+.vis-size{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;font-size:14px}
+.vis-size .seg{flex:none;width:150px}
 .share-day{margin-top:18px}
 .share-day h2{margin:0 0 2px}
 .share-day p{margin:0 0 10px}
@@ -714,6 +717,7 @@ function normalize(d){
   if (!Array.isArray(d.places)) d.places = [];
   if (!Array.isArray(d.tashkeel)) d.tashkeel = [];
   if (!d.visits || typeof d.visits !== 'object') d.visits = {};
+  if (!d.visitStay || typeof d.visitStay !== 'object') d.visitStay = {};
   if (!d.teamN || typeof d.teamN !== 'object') d.teamN = {};
   if (!Array.isArray(d.amirs)) d.amirs = [];
   d.nafaqa = Object.assign(nfBlank(), d.nafaqa && typeof d.nafaqa === 'object' ? d.nafaqa : {});
@@ -1291,39 +1295,47 @@ function pairCounts(d){
     for (const a of g) for (const b of g) if (a < b) c[a + '|' + b] = (c[a + '|' + b] || 0) + 1;
   return (a, b) => c[a < b ? a + '|' + b : b + '|' + a] || 0;
 }
-function suggestVisits(d, pres){
+/* k في كل زيارة: يتصدّر كلَّ زيارةٍ أقدمُ من بقي، ثم يُوزَّع الباقون من الأحدث، كلٌّ إلى أصغر زيارةٍ
+   لم يرافق أهلَها قبلُ؛ وما زاد على القسمة يُضاف واحداً واحداً إلى الزيارات */
+function suggestVisits(d, ids, k){
   const met = pairCounts(d), exp = {};
-  for (const s of pres) exp[s.id] = (s.noTalk ? 0 : 1000) + S.asg.filter(a => a.status === 'done' && eff(a) === s.id).length;
-  const left = pres.map(s => s.id).sort((a, b) => exp[a] - exp[b] || Math.random() - .5), gs = [];
-  while (left.length >= 2) {
-    const a = left.shift();
-    let best = 0, bs = Infinity;
-    left.forEach((b, i) => { const sc = met(a, b) * 10000 - Math.abs(exp[a] - exp[b]) + Math.random(); if (sc < bs) { bs = sc; best = i; } });
-    gs.push([a, left.splice(best, 1)[0]]);
-  }
-  if (left.length) {
-    const x = left[0]; let gi = 0, bs = Infinity;
-    gs.forEach((g, i) => { const sc = g.reduce((t, y) => t + met(x, y), 0) * 10000 + Math.random(); if (sc < bs) { bs = sc; gi = i; } });
-    if (gs.length) gs[gi].push(x); else gs.push([x]);
+  for (const id of ids) exp[id] = (sheikh(id)?.noTalk ? 0 : 1000) + S.asg.filter(a => a.status === 'done' && eff(a) === id).length;
+  const order = [...ids].sort((a, b) => exp[b] - exp[a] || Math.random() - .5);
+  // عدد الزيارات الأقربُ بحجمها إلى العدد المختار، ولا تصغر زيارةٌ عن اثنين: 8 بثلاثة = 3+3+2، و9 بأربعة = 4+5، و9 باثنين = 2+2+2+3
+  const c = order.length, ok = m => m >= 1 && (m === 1 || Math.floor(c / m) >= 2);
+  const n = [Math.ceil(c / k), Math.floor(c / k), 1].filter(ok).sort((a, b) => Math.abs(c / a - k) - Math.abs(c / b - k) || b - a)[0];
+  const gs = order.slice(0, n).map(x => [x]);
+  for (const x of order.slice(n).reverse()) {
+    const min = Math.min(...gs.map(g => g.length));
+    let gi = 0, bs = Infinity;
+    gs.forEach((g, i) => { if (g.length !== min) return;
+      const sc = g.reduce((t, y) => t + met(x, y), 0) * 10000 + Math.random(); if (sc < bs) { bs = sc; gi = i; } });
+    gs[gi].push(x);
   }
   return gs;
 }
-/* المجموعات كما حُفظت، بلا من غاب بعدها؛ والحاضرون الذين لم يدخلوا مجموعة */
+const visitSize = () => [2, 3, 4].includes(S.visitSize) ? S.visitSize : 2;
+const stayOn = d => S.visitStay[d] || [];
+/* المجموعات كما حُفظت، بلا من غاب بعدها أو بقي في المسجد؛ والباقون في المسجد؛ والحاضرون الذين لم يدخلوا مجموعة */
 function visitsOn(d, pres){
-  const ids = new Set(pres.map(s => s.id));
+  const st = new Set(stayOn(d)), ids = new Set(pres.map(s => s.id).filter(x => !st.has(x)));
   const gs = (S.visits[d] || []).map(g => g.filter(x => ids.has(x))).filter(g => g.length);
   const inG = new Set(gs.flat());
-  return { gs, out: pres.filter(s => !inG.has(s.id)) };
+  return { gs, stay: pres.filter(s => st.has(s.id)), out: pres.filter(s => ids.has(s.id) && !inG.has(s.id)) };
 }
 function visitsHTML(d, pres){
   if (pres.length < 2) return '';
-  const { gs, out } = visitsOn(d, pres);
+  const { gs, stay, out } = visitsOn(d, pres), k = visitSize();
+  const sizeSeg = `<div class="vis-size"><span>في كل زيارة</span><div class="seg">${[2, 3, 4].map(n => `<button data-act="visSize" data-n="${n}" aria-pressed="${n === k}">${n}</button>`).join('')}</div></div>`;
+  const stayLine = stay.length ? `<p class="small vis-out">${I.pin} يبقى في المسجد: ${stay.map(s => `<button class="chip vis-chip" data-act="visEdit" data-sid="${s.id}">${esc(s.name)}</button>`).join(' ')}</p>` : '';
   if (!gs.length) return `<section class="panel vis-box noprint"><h2>زيارات اليوم</h2>
     <p class="small muted">من مع من في الزيارة، يُعرف في المشورة قبل العصر لا أمام الناس.</p>
-    <button class="btn" data-act="visSuggest">${I.magic} اقترح الأزواج</button></section>`;
+    ${sizeSeg}${stayLine}<button class="btn" data-act="visSuggest">${I.magic} اقترح الزيارات</button></section>`;
   return `<section class="panel vis-box noprint"><h2>زيارات اليوم <small>${gs.length}</small></h2>
-    <p class="small muted">اضغط اسماً لتبدّله مع غيره أو تنقله.</p>
+    <p class="small muted">اضغط اسماً لتبدّله مع غيره، أو تنقله، أو يبقى في المسجد.</p>
+    ${sizeSeg}
     <ol class="vis-list">${gs.map((g, i) => `<li><span class="vis-no">${i + 1}</span><span class="chips">${g.map(x => `<button class="chip vis-chip" data-act="visEdit" data-sid="${x}">${esc(nm(x))}</button>`).join('')}</span></li>`).join('')}</ol>
+    ${stayLine}
     ${out.length ? `<p class="small vis-out">لم يدخل زيارة: ${out.map(s => `<button class="chip idle-chip" data-act="visEdit" data-sid="${s.id}">${esc(s.name)}</button>`).join(' ')}</p>` : ''}
     <div class="grid2"><button class="btn" data-act="shareVisits">${I.chat} أرسلها نصّاً</button><button class="btn ghost" data-act="visSuggest" data-again="1">${I.magic} اقتراح آخر</button></div></section>`;
 }
@@ -1332,12 +1344,15 @@ function visEditSheet(sid){
   const mine = gs.findIndex(g => g.includes(sid));
   const swaps = gs.flatMap((g, i) => i === mine ? [] : g.map(x => `<button class="pick" data-act="visSwap" data-sid="${sid}" data-with="${x}"><span class="p-name">بدّله مع ${esc(nm(x))}</span><span class="p-sub">${esc(nm(x))} في الزيارة ${i + 1}${mine >= 0 ? `، و${esc(nm(sid))} إلى الزيارة ${mine + 1}` : ''}</span></button>`)).join('');
   const moves = gs.map((g, i) => i === mine ? '' : `<button class="pick" data-act="visMove" data-sid="${sid}" data-g="${i}"><span class="p-name">انقله إلى الزيارة ${i + 1}</span><span class="p-sub">مع ${g.map(x => esc(nm(x))).join(' و')}</span></button>`).join('');
-  openSheet(`${nm(sid)} في زيارات اليوم`, `${swaps ? `<div class="grp">يتبادل المكان</div>${swaps}` : ''}${moves ? `<div class="grp">ينتقل</div>${moves}` : ''}
+  const staying = stayOn(d).includes(sid);
+  openSheet(`${nm(sid)} في زيارات اليوم`, `${staying ? '' : `<button class="pick" data-act="visStay" data-sid="${sid}"><span class="p-name">${I.pin} يبقى في المسجد</span><span class="p-sub">لا يخرج في الزيارة اليوم (للخدمة أو الحراسة أو غيرهما)</span></button>`}
+    ${swaps ? `<div class="grp">يتبادل المكان</div>${swaps}` : ''}${moves ? `<div class="grp">${staying ? 'يخرج في الزيارة' : 'ينتقل'}</div>${moves}` : ''}
     <div class="sheet-actions"><button class="btn ghost" data-act="visMove" data-sid="${sid}" data-g="new">زيارةٌ جديدة يبدؤها</button></div>`);
 }
 function visitsText(d){
-  const pres = S.sheikhs.filter(s => presentOn(s, d)), { gs } = visitsOn(d, pres);
-  return `زيارات اليوم ${dayNo(d)} · ${wday(d)} ${fmt(d)}\n\n${gs.map((g, i) => `${i + 1}) ${g.map(x => nm(x)).join(' + ')}`).join('\n')}`;
+  const pres = S.sheikhs.filter(s => presentOn(s, d)), { gs, stay } = visitsOn(d, pres);
+  return `زيارات اليوم ${dayNo(d)} · ${wday(d)} ${fmt(d)}\n\n${gs.map((g, i) => `${i + 1}) ${g.map(x => nm(x)).join(' + ')}`).join('\n')}`
+    + (stay.length ? `\n\nفي المسجد: ${stay.map(s => s.name).join('، ')}` : '');
 }
 
 /* ---------- الكشف ---------- */
@@ -1950,7 +1965,7 @@ const GUIDE = [
     <li><b>ضيف أو زائر من خارج الجماعة</b>: عند اختيار الشيخ اختر «ضيف أو زائر» واكتب اسمه. يُعدّ العمل منجزاً ولا يُحسب لأحدٍ من الجماعة.</li>
     <li><b>عمل من الأصول أو الآداب:</b> زر «إضافة عمل» في شاشة اليوم.</li>
     <li><b>بلا عمل اليوم:</b> إن كانت الأعمال أقلّ من الحاضرين ظهر تحتها من لم يُعطَ شيئاً. اضغط اسمه فتعطيه أدباً أو أصلاً، أو تكرّر له عملاً، أو يأخذ عملاً بدل من تولّاه قبله. ويختفي حين يأخذ الجميع.</li>
-    <li><b>زيارات اليوم:</b> اضغط «اقترح الأزواج» في المشورة فيقترح التطبيق من مع من، يتبدّل فيه الرفيق كل يوم ويُقرن الجديد بالأقدم. اضغط اسماً لتبدّله، ثم «أرسلها نصّاً» للجماعة.</li>
+    <li><b>زيارات اليوم:</b> اختر كم في كل زيارة (2 أو 3 أو 4)، ثم اضغط «اقترح الزيارات» في المشورة فيقترح التطبيق من مع من، يتبدّل فيه الرفيق كل يوم ويُقرن الجديد بالأقدم. اضغط اسماً لتبدّله أو تنقله، أو اختر «يبقى في المسجد» لمن لا يخرج اليوم، ثم «أرسلها نصّاً» للجماعة.</li>
     <li><b>عملٌ يُعطى أكثر من مرة في اليوم</b> (كترغيب الجولة قبل جولتين): بعد اختيار الشيخ الأول اضغط «${I.plus}مرة أخرى» على سطر الأدب، أو اضغط اسم الشيخ ثم «إعطاؤه مرة أخرى اليوم» لأي عمل، فيُضاف سطرٌ باسم «المرة الثانية» ويُقترح له شيخٌ آخر. ولحذف مرةٍ زائدة: اضغط اسم شيخها ثم «حذف هذه المرة من اليوم».</li>
     <li><b>الخدمة:</b> آخر الأعمال اليومية، يتولّاها فريقٌ من الجماعة لأمور الطعام والشراب والتجهيز طوال اليوم. عدد خاناتها واحدٌ لكل خمسة حاضرين تقريباً، وتعدّله لذلك اليوم بزرّي − و+ على بطاقتها. ويُحسب لكلّ من خدم عملٌ واحد، ومادّتها المقروءة «آداب الخدمة».</li></ul>`],
   ['المواد المقروءة والكتاب', `<ul>
@@ -3143,8 +3158,29 @@ const A = {
     openSheet(`إضافة عمل إلى اليوم ${dayNo(ui.date)}`, body + `<div class="sheet-actions"><button class="btn ghost" data-act="newWork">${I.plus} عمل غير موجود في القائمة</button></div>`);
   },
   visSuggest(ds){
-    const d = ui.date, pres = S.sheikhs.filter(s => presentOn(s, d));
-    S.visits[d] = suggestVisits(d, pres); commit(); if (ds.again) toast('اقتراحٌ آخر');
+    const d = ui.date, st = new Set(stayOn(d)), ids = S.sheikhs.filter(s => presentOn(s, d) && !st.has(s.id)).map(s => s.id);
+    if (!ids.length) return toast('لم يبقَ أحدٌ للزيارة');
+    S.visits[d] = suggestVisits(d, ids, visitSize()); commit(); if (ds.again) toast('اقتراحٌ آخر');
+  },
+  /* تغيير العدد يعيد الاقتراح إن كانت الزيارات مقترحةً قبلُ */
+  visSize(ds){
+    S.visitSize = +ds.n;
+    if ((S.visits[ui.date] || []).length) A.visSuggest({}); else commit();
+  },
+  visStay(ds){
+    const d = ui.date;
+    S.visitStay[d] = [...new Set([...stayOn(d), ds.sid])];
+    if (S.visits[d]) {
+      const gs = S.visits[d].map(g => g.filter(x => x !== ds.sid)).filter(g => g.length);
+      // من بقي وحده يُضمّ إلى أصغر زيارةٍ أخرى، فلا يخرج أحدٌ وحده
+      const lone = gs.findIndex(g => g.length === 1);
+      if (lone >= 0 && gs.length > 1) {
+        const [x] = gs.splice(lone, 1)[0];
+        gs.reduce((m, g) => g.length < m.length ? g : m).push(x);
+      }
+      S.visits[d] = gs;
+    }
+    closeSheet(); commit(); toast(`${nm(ds.sid)} يبقى في المسجد`);
   },
   visEdit(ds){ visEditSheet(ds.sid); },
   visSwap(ds){
@@ -3155,6 +3191,7 @@ const A = {
     closeSheet(); commit();
   },
   visMove(ds){
+    S.visitStay[ui.date] = stayOn(ui.date).filter(x => x !== ds.sid);
     let gs = (S.visits[ui.date] || []).map(g => g.filter(x => x !== ds.sid));
     if (ds.g === 'new') gs.push([ds.sid]); else gs[+ds.g]?.push(ds.sid);
     S.visits[ui.date] = gs.filter(g => g.length); closeSheet(); commit();
@@ -3299,7 +3336,7 @@ const A = {
   importBackup(){ $('#import-file').click(); },
   newTrip(){
     if (!confirm('سيُمسح المشايخ والتوزيع وأماكن الخروج والمستعدّون للخروج وسجلّ الأمير والنفقة، وتبقى قائمة الأعمال. هل حفظت نسخة؟ متابعة؟')) return;
-    S.sheikhs = []; S.asg = []; S.places = []; S.tashkeel = []; S.visits = {}; S.teamN = {}; S.amirs = [];
+    S.sheikhs = []; S.asg = []; S.places = []; S.tashkeel = []; S.visits = {}; S.visitStay = {}; S.teamN = {}; S.amirs = [];
     // تبقى عملة النفقة، وتُمسح جمعاتها وأمينها
     S.nafaqa = { ...S.nafaqa, treasurer: null, cols: [] }; ui.nfCol = null; S.trip = { name: '', start: todayStr(), days: S.trip.days }; S.lastBackup = null;
     ui.date = clampDate(todayStr()); ui.repDay = null; ui.tab = 'home'; commit();
