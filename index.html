@@ -2135,24 +2135,8 @@ const READING = {
       ['﴿وَكُلُوا وَاشْرَبُوا وَلَا تُسْرِفُوا﴾', 'الأعراف: 31'],
     ],
   },
-  'هدايات الرجوع': {
-    about: 'التوجيهات التي تُعطى للجماعة في آخر أيامها، ليثبت الخارج على ما تعلّمه بعد رجوعه إلى أهله وبلده.',
-    points: [
-      'اشكر الله على التوفيق، واستغفره من التقصير، ولا تُعجَب بعملك.',
-      'إذا انقضى الخروج فعجّل إلى أهلك، وأدخل عليهم السرور، وكن في خدمتهم.',
-      'أدِّ الحقوق التي تأخّرت: حقّ الوالدين والأهل والعمل والدَّين.',
-      'لا تحدّث بما عملتَ على وجه الفخر، ولا تذكر تقصير أحدٍ ممن كان معك.',
-      'اثبت على ما تعلّمت: صلاة الجماعة مع التكبيرة الأولى، والذكر والتلاوة، والتعليم في البيت؛ وقليلٌ دائمٌ خيرٌ من كثيرٍ منقطع.',
-      'اجتهد مع إخوانك في مسجدك في الأعمال اليومية والأسبوعية، لتبقى صلتك بالجهد للدين.',
-    ],
-    proofs: [
-      ['«أَحَبُّ الْأَعْمَالِ إِلَى اللهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ»', 'متفق عليه: البخاري، ومسلم (783)'],
-      ['«السَّفَرُ قِطْعَةٌ مِنَ الْعَذَابِ، يَمْنَعُ أَحَدَكُمْ نَوْمَهُ وَطَعَامَهُ وَشَرَابَهُ، فَإِذَا قَضَى أَحَدُكُمْ نَهْمَتَهُ فَلْيُعَجِّلْ إِلَى أَهْلِهِ»', 'متفق عليه: البخاري، ومسلم (1927)'],
-      ['«خَيْرُكُمْ خَيْرُكُمْ لِأَهْلِهِ، وَأَنَا خَيْرُكُمْ لِأَهْلِي»', 'الترمذي (3895) وقال: حسن صحيح'],
-      ['﴿وَأْمُرْ أَهْلَكَ بِالصَّلَاةِ وَاصْطَبِرْ عَلَيْهَا﴾', 'طه: 132'],
-      ['﴿يَا أَيُّهَا الَّذِينَ آمَنُوا قُوا أَنْفُسَكُمْ وَأَهْلِيكُمْ نَارًا﴾', 'التحريم: 6'],
-    ],
-  },
+  // مادّتُه «هدايات الراجعين» نفسُها (HIDAYAT)، بطلب صاحب التطبيق 2026-12-16؛ تُفتح وتُرسل من هناك
+  'هدايات الرجوع': { hidayat: true, about: 'تُقرأ على الجماعة في آخر أيام الخروج، ليرجع كلٌّ إلى بيته وقد عرف ما يحمله معه.' },
   'آداب البيان': {
     page: 65,
     about: 'البيان موعظةٌ ونصيحةٌ نابعةٌ من قلب الإنسان وفكره، تجري على لسانه تارةً بالترغيب وتارةً بالترهيب؛ وآدابه على شقّين: شقٌّ على المبيِّن، وشقٌّ على الجماعة.',
@@ -2739,12 +2723,14 @@ const readingAlso = key => Object.keys(READING_ALIAS).filter(a => READING_ALIAS[
 const readingOf = w => w && (w.nur ? NUR_WORK : readingKey(w.name));
 function readingText(name){
   const r = READING[name];
+  if (r.hidayat) return hidayatText();
   return [`*${name}*`, '', r.about, '', '*الآداب:*', ...r.points.map(p => `• ${p}`), '', '*من الأدلة:*',
     ...r.proofs.map(([t, s]) => `${t}\n(${s})`), '',
     ...(r.page ? [`📖 وهي في كتاب «${BOOKS[0].short}»، صفحة ${r.page}`, ''] : []), '— من تطبيق رفيق الدعاة'].join('\n');
 }
 function readingSheet(name){
   const r = READING[name]; if (!r) return;
+  if (r.hidayat) return hidayatSheet();
   const also = readingAlso(name);
   openSheet(name, `<article class="rd">
     ${r.draft ? '<p class="rd-draft">مسودّةٌ للمراجعة قبل اعتمادها.</p>' : ''}
@@ -2787,7 +2773,7 @@ function libSheet(){
       <span class="grow"><small>كتاب</small><b>${esc(b.short)}</b><span>${esc(b.title.replace(b.short, '').trim())}</span><em>${b.pages} صفحة · يُقرأ دون إنترنت</em></span>${I.next}</button>`).join('')}
     <h3 class="lib-h">مادة كل عمل</h3>
     <p class="small muted" style="margin:0 0 10px">مادةٌ قصيرة لكل عمل، يقرؤها من يتولّاه قبل أن يقوم به.</p>
-    <ul class="cards">${Object.keys(READING).map(n => `<li><button class="card s-card" data-act="openReading" data-name="${esc(n)}">${I.book}<span class="grow"><b>${esc(n)}</b><span class="small muted">${esc(READING[n].about)}</span></span>${I.next}</button></li>`).join('')}
+    <ul class="cards">${Object.keys(READING).filter(n => !READING[n].hidayat).map(n => `<li><button class="card s-card" data-act="openReading" data-name="${esc(n)}">${I.book}<span class="grow"><b>${esc(n)}</b><span class="small muted">${esc(READING[n].about)}</span></span>${I.next}</button></li>`).join('')}
     <li><button class="card s-card" data-act="hidayatSheet">${I.home}<span class="grow"><b>هدايات الراجعين</b><span class="small muted">تُقرأ على الجماعة في آخر أيام الخروج قبل الرجوع.</span></span>${I.next}</button></li></ul>`);
 }
 
