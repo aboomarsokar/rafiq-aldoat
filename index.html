@@ -278,6 +278,17 @@ fieldset.fld>legend+*{clear:both}
 .chk[hidden]{display:none}
 .chk input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
 .chk small{display:block;font-size:13px;color:var(--muted);margin-top:2px;line-height:1.5}
+.sk-wa-chk{border-top:0;margin:0 0 8px;padding-top:2px}
+.sk-contact{margin:0 0 14px}
+.sk-cc .seg{margin:4px 0 10px;max-width:220px}
+.sk-li{display:flex;align-items:stretch;gap:6px}
+.sk-li .s-card{flex:1;min-width:0}
+.send-each{margin-top:8px}
+.send-list{margin-bottom:12px}
+.send-list .s-card.sent{background:var(--ok-soft)}
+.send-list .tag svg.i{width:12px;height:12px;vertical-align:-1px}
+.sk-quick{display:flex;flex-direction:column;gap:6px;flex:none}
+.sk-quick .ic{flex:1;display:grid;place-items:center;width:46px;min-height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);text-decoration:none}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .grid3{display:grid;grid-template-columns:1.3fr .7fr 1.3fr;gap:8px}
 .grid2 .fld,.grid3 .fld{margin:0}
@@ -660,6 +671,8 @@ const I = {
   load: ic('<path d="M12 4v11M8 11l4 4 4-4M5 17v1a2 2 0 002 2h10a2 2 0 002-2v-1"/>'),
   chat: ic('<path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1112 19.5a7.6 7.6 0 01-3.6-.9z"/><path d="M9 10.5h6M9 13.5h4"/>'),
   phone: ic('<path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 005.7 5.7L16 13l4 1.5v3a2 2 0 01-2.2 2A16 16 0 014.5 6.2 2 2 0 016.5 4z"/>'),
+  // الواتساب: فقاعةٌ مستديرة بذيلٍ أسفلها وسمّاعةٌ في وسطها
+  wa: ic('<path d="M3.6 20.4l1.2-4.2a8.6 8.6 0 113.1 3.1z"/><path fill="currentColor" stroke="none" d="M9 8.3c.2-.4.5-.5.8-.5h.4c.2 0 .3.1.4.3l.6 1.5c.1.2 0 .4-.1.5l-.5.6c.5 1 1.3 1.8 2.3 2.3l.6-.5c.1-.1.3-.2.5-.1l1.5.6c.2.1.3.2.3.4v.4c0 .3-.1.6-.5.8-.6.3-1.7.5-3.3-.5-1.5-.9-2.6-2.1-3.2-3.5-.4-1-.2-1.8 0-2.3z"/>'),
   help: ic('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01"/>'),
   cal: ic('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
   pin: ic('<path d="M12 21s-6.5-5.7-6.5-11.2a6.5 6.5 0 0113 0C18.5 15.3 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>'),
@@ -1249,7 +1262,8 @@ function viewToday(){
   ${visitsHTML(d, pres)}
   <section class="panel share-day noprint"><h2>شارك أعمال اليوم ${n}</h2>
     <p class="small muted">من على أي عمل، لترسلها إلى مجموعة الجماعة.</p>
-    <div class="grid2"><button class="btn" data-act="shareDayText">${I.chat} نصّ واتساب</button><button class="btn" data-act="shareDayImg">${I.img} صورة</button></div></section>`;
+    <div class="grid2"><button class="btn" data-act="shareDayText">${I.chat} نصّ واتساب</button><button class="btn" data-act="shareDayImg">${I.img} صورة</button></div>
+    <button class="btn block send-each" data-act="sendEach">${I.wa} أرسل لكل شيخٍ أعماله</button></section>`;
 }
 
 /* «بلا عمل اليوم»: الحاضرون الذين لم يُعطَوا شيئاً ولم يُقترحوا لشيء، ليُعطَوا في المشورة أدباً أو تكراراً أو بدلاً */
@@ -1507,9 +1521,13 @@ function viewSheikhs(){
   ${S.sheikhs.length ? `<p class="meta"><span>حاضر اليوم <b>${presN}</b> من ${S.sheikhs.length}</span>${presN < S.sheikhs.length ? `<span>غائب <b>${S.sheikhs.length - presN}</b></span>` : ''}</p>
   <ul class="cards">${S.sheikhs.map(s => {
     const r = absenceReason(s, t);
-    return `<li><button class="card s-card" data-act="editSheikh" data-sid="${s.id}"><span class="grow"><b>${esc(s.name)}</b><span class="small muted">${esc(periodTxt(s))}</span></span>
-      ${r ? `<span class="chip warn">${esc(r)}</span>` : ''}${s.noTalk ? '<span class="tag soon">لا يُلقي الكلمات بعد</span>' : ''}${I.next}</button></li>`;
-  }).join('')}</ul><p class="hint">اضغط الاسم لتعديله، ولتحديد مدة خروجه أو إضافة عذر.</p>`
+    // زرّا الواتساب والاتصال بجانب البطاقة لا داخلها (رابطٌ داخل زرّ لا يصحّ)، فيُفتحان بضغطةٍ من القائمة
+    const wa = waOf(s);
+    const quick = s.phone || wa ? `<span class="sk-quick">${wa ? `<a class="ic" href="https://wa.me/${waIntl(wa, ccOf(s))}" target="_blank" rel="noopener" aria-label="واتساب ${esc(s.name)}">${I.wa}</a>` : ''}${s.phone ? `<a class="ic" href="tel:${esc(s.phone.replace(/[^\d+]/g, ''))}" aria-label="اتصال بـ${esc(s.name)}">${I.phone}</a>` : ''}</span>` : '';
+    return `<li class="sk-li"><button class="card s-card" data-act="editSheikh" data-sid="${s.id}"><span class="grow"><b>${esc(s.name)}</b><span class="small muted">${esc(periodTxt(s))}${s.home ? ` · ${esc(s.home)}` : ''}</span></span>
+      ${r ? `<span class="chip warn">${esc(r)}</span>` : ''}${s.noTalk ? '<span class="tag soon">لا يُلقي الكلمات بعد</span>' : ''}${I.next}</button>${quick}</li>`;
+  }).join('')}</ul><p class="hint">اضغط الاسم لتعديله، ولتحديد مدة خروجه أو إضافة عذر، أو لكتابة رقمه وسكنه.</p>
+  ${S.sheikhs.some(s => s.phone || s.wa || s.home) ? `<button class="btn block noprint" data-act="shareContacts">${I.chat} أرسل قائمة تواصل الجماعة</button>` : ''}`
   : '<div class="empty"><p>لم يُضف أحد بعد.</p></div>'}`;
 }
 function addSheikhsSheet(){
@@ -1539,8 +1557,9 @@ function excTxt(e){ return `${fmtS(e.from)}${e.to !== e.from ? ' – ' + fmtS(e.
 function sheikhSheet(){
   const d = ui.draft, custom = !!(d.from || d.to);
   const from = d.from || S.trip.start, days = diffDays(from, d.to || tripEnd()) + 1;
-  const exists = !!sheikh(d.id);
+  const exists = !!sheikh(d.id), saved = sheikh(d.id);
   openSheet(exists ? `تعديل: ${d.name}` : 'شيخ جديد', `
+  ${exists ? contactBtns(saved) : ''}
   <label class="fld"><span>الاسم</span><input id="sk-name" value="${esc(d.name)}" autocomplete="off"></label>
   <fieldset class="fld"><legend>مدة خروجه</legend>
     <label class="radio"><input type="radio" name="sk-mode" value="all" ${custom ? '' : 'checked'} data-live="sk"> طوال الخروج (${daysWord(S.trip.days)})</label>
@@ -1560,6 +1579,15 @@ function sheikhSheet(){
     </div>
     <button class="btn block" style="margin-top:8px" data-act="addExc">${I.plus} إضافة عذر</button>
   </fieldset>
+  <fieldset class="fld"><legend>التواصل والسكن (اختياري)</legend>
+    <label class="fld"><span>رقم الجوال</span><input id="sk-phone" type="tel" dir="ltr" inputmode="tel" value="${esc(d.phone || '')}" autocomplete="off" placeholder="05xxxxxxxx"></label>
+    <label class="chk sk-wa-chk"><input type="checkbox" id="sk-wasame" ${d.wa ? '' : 'checked'} data-live="sk"><span><b>واتساب على نفس الرقم</b></span></label>
+    <label class="fld" id="sk-wa-box" ${d.wa ? '' : 'hidden'}><span>رقم الواتساب</span><input id="sk-wa" type="tel" dir="ltr" inputmode="tel" value="${esc(d.wa || '')}" autocomplete="off"></label>
+    <div class="fld sk-cc"><span>مقدّمة الواتساب</span><input type="hidden" id="sk-cc" value="${ccOf(d)}">
+      <div class="seg">${WA_CC.map(c => `<button type="button" data-act="skCc" data-cc="${c}" aria-pressed="${c === ccOf(d)}" dir="ltr">+${c}</button>`).join('')}</div></div>
+    <label class="fld"><span>السكن</span><input id="sk-home" value="${esc(d.home || '')}" list="sk-homes" autocomplete="off" placeholder="مثلاً: الشجاعية – شارع النزاز"></label>
+    <datalist id="sk-homes">${[...new Set(S.sheikhs.map(s => s.home).filter(Boolean))].map(h => `<option value="${esc(h)}">`).join('')}</datalist>
+  </fieldset>
   <label class="chk"><input type="checkbox" id="sk-notalk" ${d.noTalk ? 'checked' : ''}>
     <span><b>لا يُلقي الكلمات بعد</b><small>لا يقترحه التطبيق للكلمات (${esc(S.works.filter(w => w.talk && !w.off).map(w => w.name).join('، ') || 'لا أعمال معلَّمة بأنها كلمة')})، ويبقى في دور الأعمال الأخرى. وللأمير أن يعطيه كلمةً بيده متى رآه مستعداً.</small></span></label>
   <div class="sheet-actions"><button class="btn primary" data-act="saveSheikh">حفظ</button>
@@ -1578,6 +1606,34 @@ function readSheikhForm(){
     if (!d.from && !d.to && from !== S.trip.start) d.from = from;
   } else { d.from = null; d.to = null; }
   if ($('#sk-notalk')?.checked) d.noTalk = true; else delete d.noTalk;
+  // التواصل والسكن: اختياريةٌ، ولا يُحفظ الحقل الفارغ؛ والواتساب يُحفظ وحده إن خالف الجوال
+  const phone = $('#sk-phone').value.trim(), wa = $('#sk-wasame').checked ? '' : $('#sk-wa').value.trim(), home = $('#sk-home').value.trim();
+  if (phone) d.phone = phone; else delete d.phone;
+  if (wa && wa !== phone) d.wa = wa; else delete d.wa;
+  if (home) d.home = home; else delete d.home;
+  // المقدّمة لكلّ شيخ، وتصير الافتراضيّةَ لمن بعده
+  const cc = $('#sk-cc').value;
+  if (phone || wa) { d.waCc = cc; S.waCc = cc; } else delete d.waCc;
+}
+/* رقم الواتساب بصيغة wa.me: يُحذف غير الأرقام، و00 في أوله؛ والصفر المحلي يصير مقدّمةَ الشيخ (972 أو 970)،
+   فالواتساب يعمل على المقدّمة التي سجّل بها صاحبه. والرقم المكتوب بمقدّمته يبقى كما هو */
+const WA_CC = ['972', '970'];
+const ccOf = s => WA_CC.includes(s.waCc) ? s.waCc : WA_CC.includes(S.waCc) ? S.waCc : '972';
+const waOf = s => s.wa || s.phone || '';
+function waIntl(n, cc = '972'){
+  let x = String(n).replace(/\D/g, '');
+  if (x.startsWith('00')) x = x.slice(2); else if (x.startsWith('0')) x = cc + x.slice(1);
+  return x;
+}
+function contactBtns(s){
+  const tel = s.phone, wa = waOf(s);
+  if (!tel && !wa) return '';
+  return `<div class="grid2 sk-contact">${tel ? `<a class="btn" href="tel:${esc(tel.replace(/[^\d+]/g, ''))}">${I.phone} اتصال</a>` : ''}${wa ? `<a class="btn" href="https://wa.me/${waIntl(wa, ccOf(s))}" target="_blank" rel="noopener">${I.wa} واتساب</a>` : ''}</div>`;
+}
+function contactsText(){
+  const xs = S.sheikhs.filter(s => s.phone || s.wa || s.home);
+  return `*تواصل الجماعة*${S.trip.name ? ` · ${S.trip.name}` : ''}\n\n` + xs.map(s => [`• *${s.name}*`,
+    s.phone && `📞 ${s.phone}`, s.wa && `💬 ${s.wa}`, s.home && `🏠 ${s.home}`].filter(Boolean).join('\n')).join('\n\n');
 }
 
 /* ---------- الأعمال ---------- */
@@ -1989,6 +2045,14 @@ const GUIDE = [
   ['الأعذار والغياب', `<ul>
     <li>من <b>المشايخ</b> اضغط الاسم، وفي «الأعذار» حدّد من أيّ يوم إلى أيّ يوم وسبب العذر (مرض، سفر…).</li>
     <li>المعذور لا يُوزَّع عليه، ولا تُحسب أيام عذره في حصّته العادلة.</li></ul>`],
+  ['أرقام المشايخ وسكنهم', `<ul>
+    <li>من <b>المشايخ</b> اضغط الاسم، وفي «التواصل والسكن» اكتب رقم جواله وسكنه. كلها اختيارية.</li>
+    <li>إن كان واتسابه على رقمٍ آخر فأزل علامة «واتساب على نفس الرقم» واكتبه.</li>
+    <li>اختر <b>مقدّمة الواتساب</b>: ‎+972 أو ‎+970، بحسب ما سجّل به رقمه. وتبقى مختارةً لمن تكتبه بعده.</li>
+    <li>بعد الحفظ يظهر في أعلى صفحته زرّا <b>${I.phone} اتصال</b> و<b>${I.wa} واتساب</b>، ويظهران أيضاً بجانب اسمه في قائمة المشايخ فيُفتح الواتساب بضغطةٍ واحدة، ويظهر سكنه تحت اسمه.</li>
+    <li><b>«أرسل لكل شيخٍ أعماله»</b> أسفل شاشة اليوم: لكل حاضرٍ أعمالُه المعتمدة في ذلك اليوم وزرّ ${I.wa}، يفتح محادثته وفيها رسالته جاهزة. أرسلها ثم ارجع للتالي، وتظهر «أُرسل» على من أرسلت إليه.</li>
+    <li>زرّ <b>«أرسل قائمة تواصل الجماعة»</b> أسفل المشايخ يرسل الأسماء والأرقام والسكن نصّاً، للأمير القادم أو للمتابعة بعد الرجوع.</li>
+    <li>تبقى على هاتفك وفي النسخة الاحتياطية، ولا تظهر في الكشف ولا في رسائل الأعمال والزيارات.</li></ul>`],
   ['الكشف', `<ul>
     <li>جدول فيه كم مرة تولّى كل شيخ كل عمل. <b>الخانة الصفراء</b>: لم يتولَّ هذا العمل بعد.</li>
     <li>الصف الأخير «لم يتولَّه بعد» يبيّن كم شيخاً بقي لكل عمل.</li>
@@ -2897,6 +2961,32 @@ function dayExport(d){
     amir: x ? nm(x.sid) : '', place: p ? p.name + (p.area ? ` (${p.area})` : '') : '', list: out,
     missing: out.filter(o => !o.who).length };
 }
+/* «أرسل لكل شيخٍ أعماله»: المعتمدُ وحده (المقترح لم يُعطَ بعد)، رسالةٌ لكل حاضرٍ تُفتح في محادثته إن كان له رقم.
+   واتساب لا يرسل دفعةً واحدة، فتُرسل واحدةً واحدة؛ وعلامة ✓ لمن أُرسل إليه في هذه الجلسة */
+function worksOf(d, sid){
+  return rowsFor(d).filter(r => r.a?.who === sid && r.a.status !== 'missed')
+    .map(r => ({ w: r.w, name: r.w.name + (r.of > 1 ? ` (${ORD[r.nth] || r.nth})` : '') }));
+}
+function worksMsg(d, sid){
+  const ws = worksOf(d, sid), reads = ws.some(x => readingOf(x.w));
+  return [`السلام عليكم يا ${nm(sid)} 🌿`, `أعمالك في اليوم ${dayNo(d)} (${wday(d)} ${fmt(d)}):`,
+    ...ws.map(x => `• ${x.name}`), ...(reads ? ['', 'وتجد مادّة العمل في تطبيق رفيق الدعاة.'] : []), '', 'جزاك الله خيراً'].join('\n');
+}
+function sendEachSheet(){
+  const d = ui.date, sent = (ui.sent ||= {})[d] ||= [];
+  const pres = S.sheikhs.filter(s => presentOn(s, d)), { plan } = planFor(d);
+  const withW = pres.map(s => ({ s, ws: worksOf(d, s.id) })).filter(x => x.ws.length);
+  const none = pres.filter(s => !withW.some(x => x.s === s));
+  openSheet(`أرسل لكل شيخٍ أعماله · اليوم ${dayNo(d)}`, `
+    ${plan.size ? `<p class="hint-box">${I.magic}<span>في اليوم ${plan.size === 1 ? 'عملٌ مقترح لم يُعتمد' : `${plan.size} أعمالٍ مقترحة لم تُعتمد`}، فلا تُرسل. اعتمدها أولاً من «اعتمد الكل».</span></p>` : ''}
+    ${withW.length ? `<ul class="cards send-list">${withW.map(({ s, ws }) => {
+      const wa = waOf(s), done = sent.includes(s.id);
+      return `<li class="sk-li"><div class="card s-card${done ? ' sent' : ''}"><span class="grow"><b>${esc(s.name)}${done ? ` <span class="tag">${I.check} أُرسل</span>` : ''}</b><span class="small muted">${ws.map(x => esc(x.name)).join('، ')}</span></span></div>
+        <span class="sk-quick"><a class="ic" href="https://wa.me/${wa ? waIntl(wa, ccOf(s)) : ''}?text=${encodeURIComponent(worksMsg(d, s.id))}" target="_blank" rel="noopener" data-act="markSent" data-sid="${s.id}" aria-label="أرسل لـ${esc(s.name)} أعماله">${I.wa}</a></span></li>`;
+    }).join('')}</ul>` : '<p class="muted">لم يُعتمد لأحدٍ عملٌ في هذا اليوم بعد.</p>'}
+    ${none.length && withW.length ? `<p class="small muted">بلا عملٍ معتمد: ${none.map(s => esc(s.name)).join('، ')}</p>` : ''}
+    <p class="small muted">اضغط ${I.wa} فتُفتح محادثة الشيخ وفيها رسالته جاهزة؛ أرسلها ثم ارجع إلى التطبيق للتالي. ومن لا رقم له يُفتح الواتساب لتختار محادثته بنفسك.</p>`);
+}
 function dayText(d){
   const e = dayExport(d);
   return [`*${e.title}*`, e.date, ...(e.amir ? [`الأمير: ${e.amir}`] : []), ...(e.place ? [`المسجد: ${e.place}`] : []), '',
@@ -2972,6 +3062,7 @@ const LIVE = {
   },
   sk(){
     const custom = document.querySelector('input[name=sk-mode]:checked')?.value === 'custom';
+    const wb = $('#sk-wa-box'); if (wb) wb.hidden = $('#sk-wasame').checked;
     const box = $('#sk-custom'); if (!box) return; box.hidden = !custom;
     const s = $('#sk-from').value, n = parseInt($('#sk-days').value, 10);
     if (isDate(s) && n > 0) {
@@ -3183,6 +3274,20 @@ const A = {
     S.visits[ui.date] = gs.filter(g => g.length); closeSheet(); commit();
   },
   shareVisits(){ shareText(visitsText(ui.date)); },
+  shareContacts(){ shareText(contactsText()); },
+  sendEach(){ sendEachSheet(); },
+  // معالجُ النقر يمنع فتح الرابط، فيُفتح هنا ثم تُوضع علامةُ الإرسال
+  markSent(ds, el){
+    window.open(el.href, '_blank', 'noopener');
+    const s = ((ui.sent ||= {})[ui.date] ||= []); if (!s.includes(ds.sid)) s.push(ds.sid);
+    const sc = document.querySelector('.sheet-card')?.scrollTop || 0;
+    sendEachSheet(); const c = document.querySelector('.sheet-card'); if (c) c.scrollTop = sc;
+  },
+  /* لا يُعاد رسم الصفحة، لئلا يضيع ما كُتب فيها ولم يُحفظ */
+  skCc(ds){
+    $('#sk-cc').value = ds.cc;
+    document.querySelectorAll('[data-act="skCc"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cc === ds.cc));
+  },
   idleSheet(ds){ idleSheet(ds.sid); },
   idleGive(ds){
     const w = work(ds.w); if (!w || !sheikh(ds.sid)) return;
