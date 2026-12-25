@@ -422,6 +422,7 @@ a.btn{text-decoration:none;color:inherit}
 .nf-total h2{margin:0}
 .nf-total b{font-size:18px;font-variant-numeric:tabular-nums}
 .idle-box{margin-top:14px;border:1px dashed var(--sw);background:var(--sw-soft)}
+.idle-chip small{font-size:12px;color:var(--muted)}
 .idle-box h2 small{font-weight:600;color:var(--sw)}
 .idle-box p{margin:0 0 10px}
 .idle-chip{border:1px solid color-mix(in srgb,var(--sw) 45%,transparent);background:var(--card);font-size:14px;padding:6px 12px;cursor:pointer}
@@ -1281,18 +1282,22 @@ function viewToday(){
     <button class="btn block send-each" data-act="sendEach">${I.wa} أرسل لكل شيخٍ أعماله</button></section>`;
 }
 
-/* «بلا عمل اليوم»: الحاضرون الذين لم يُعطَوا شيئاً ولم يُقترحوا لشيء، ليُعطَوا في المشورة أدباً أو تكراراً أو بدلاً */
+/* «بلا عمل اليوم»: الحاضرون الذين لم يُعطَوا شيئاً، ليُعطَوا في المشورة أدباً أو تكراراً أو بدلاً.
+   قبل أن يُوزَّع شيءٌ من اليوم يُستثنى المقترحون، وإلا ظهر الجميع؛ فإذا بدأ التوزيع فالمقترحُ ولم يُعتمد بلا عملٍ بعد
+   (كان يُستثنى دائماً، فيغيب المضافُ حديثاً لأنه أخفّهم حِملاً فيُقترح لأيّ سطرٍ بقي فارغاً) */
 const doneCount = (sid, wid) => S.asg.filter(a => a.workId === wid && a.status === 'done' && eff(a) === sid).length;
 function idleOn(d, pres, plan){
-  const taken = new Set(plan ? plan.values() : []);
+  const taken = new Set();
   for (const a of S.asg) if (a.date === d) { if (a.who) taken.add(a.who); if (a.by) taken.add(a.by); }
+  if (!taken.size && plan) for (const sid of plan.values()) taken.add(sid);
   return pres.filter(s => !taken.has(s.id));
 }
 function idleHTML(d, pres, plan){
   const xs = idleOn(d, pres, plan); if (!xs.length) return '';
+  const rows = rowsFor(d), sug = sid => { const x = [...plan].find(([, id]) => id === sid); return x ? ` <small>مقترح: ${esc(rows[x[0]].w.name)}</small>` : ''; };
   return `<section class="panel idle-box noprint"><h2>بلا عمل اليوم <small>${xs.length}</small></h2>
     <p class="small muted">اضغط الاسم لتعطيه أدباً، أو تكرّر له عملاً، أو يأخذ عملاً بدل من تولّاه قبله.</p>
-    <div class="chips">${xs.map(s => `<button class="chip idle-chip" data-act="idleSheet" data-sid="${s.id}">${esc(s.name)}</button>`).join('')}</div></section>`;
+    <div class="chips">${xs.map(s => `<button class="chip idle-chip" data-act="idleSheet" data-sid="${s.id}">${esc(s.name)}${sug(s.id)}</button>`).join('')}</div></section>`;
 }
 function idleSheet(sid){
   const s = sheikh(sid), d = ui.date; if (!s) return;
@@ -1310,7 +1315,9 @@ function idleSheet(sid){
   // تكرار عملٍ يوميٍّ يُعطى أكثر من مرة
   const again = S.works.filter(w => w.cat === 'daily' && !w.off && !w.team && repeatable(w) && can(w));
   const adab = S.works.filter(w => w.cat !== 'daily' && !w.off).map(w => ({ w, n: doneCount(sid, w.id) })).sort((x, y) => (x.n > 0) - (y.n > 0));
+  const mine = [...plan].filter(([, id]) => id === sid);
   openSheet(`${s.name}: بلا عمل اليوم`, `
+    ${mine.length ? `<div class="grp">المقترح له، ولم يُعتمد بعد</div>${mine.map(([i]) => pick('idleTake', `data-i="${i}"`, esc(rows[i].w.name), 'اضغط لاعتماده', true)).join('')}` : ''}
     ${swaps.length ? `<div class="grp">يأخذ عملاً بدل من تولّاه قبله</div>${swaps.map(x => pick('idleSwap', `data-w="${x.w.id}"${x.a ? ` data-a="${x.a.id}"` : ''}`, esc(x.w.name), `بدل ${esc(nm(x.who))} (${turns(doneCount(x.who, x.w.id))}) · ${esc(s.name)} ${turns(doneCount(sid, x.w.id))}`, !doneCount(sid, x.w.id))).join('')}` : ''}
     ${again.length ? `<div class="grp">يكرّر عملاً اليوم</div>${again.map(w => pick('idleGive', `data-w="${w.id}"`, esc(w.name), turns(doneCount(sid, w.id)), !doneCount(sid, w.id))).join('')}` : ''}
     <div class="grp">يأخذ أدباً أو أصلاً</div>${adab.map(({ w, n }) => pick('idleGive', `data-w="${w.id}"`, `${esc(w.name)} <span class="tag">${CATSHORT[w.cat]}</span>`, turns(n), !n)).join('')}`);
@@ -2039,7 +2046,7 @@ const GUIDE = [
     <li>${I.x} <b>لم يُنجز:</b> إن لم يُؤدَّ العمل؛ فلا يُحسب لأحد.</li>
     <li><b>ضيف أو زائر من خارج الجماعة</b>: عند اختيار الشيخ اختر «ضيف أو زائر» واكتب اسمه. يُعدّ العمل منجزاً ولا يُحسب لأحدٍ من الجماعة.</li>
     <li><b>عمل من الأصول أو الآداب:</b> زر «إضافة عمل» في شاشة اليوم.</li>
-    <li><b>بلا عمل اليوم:</b> إن كانت الأعمال أقلّ من الحاضرين ظهر تحتها من لم يُعطَ شيئاً. اضغط اسمه فتعطيه أدباً أو أصلاً، أو تكرّر له عملاً، أو يأخذ عملاً بدل من تولّاه قبله. ويختفي حين يأخذ الجميع.</li>
+    <li><b>بلا عمل اليوم:</b> يظهر تحت الأعمال كلُّ حاضرٍ لم يُعتمد له عملٌ في ذلك اليوم، ومنهم من أُضيف حديثاً. ومن كُتب بجانبه «مقترح» فاضغط اسمه لتعتمد المقترح له، أو تعطيه أدباً أو أصلاً، أو تكرّر له عملاً، أو يأخذ عملاً بدل من تولّاه قبله. ويختفي حين يأخذ الجميع.</li>
     <li><b>زيارات اليوم:</b> اختر كم في كل زيارة (2 أو 3 أو 4)، ثم اضغط «اقترح الزيارات» في المشورة فيقترح التطبيق من مع من، يتبدّل فيه الرفيق كل يوم ويُقرن الجديد بالأقدم. اضغط اسماً لتبدّله أو تنقله، أو اختر «يبقى في المسجد» لمن لا يخرج اليوم، ثم «أرسلها نصّاً» للجماعة.</li>
     <li><b>عملٌ يُعطى أكثر من مرة في اليوم</b> (كترغيب الجولة قبل جولتين): بعد اختيار الشيخ الأول اضغط «${I.plus}مرة أخرى» على سطر الأدب، أو اضغط اسم الشيخ ثم «إعطاؤه مرة أخرى اليوم» لأي عمل، فيُضاف سطرٌ باسم «المرة الثانية» ويُقترح له شيخٌ آخر. ولحذف مرةٍ زائدة: اضغط اسم شيخها ثم «حذف هذه المرة من اليوم».</li>
     <li><b>الخدمة:</b> آخر الأعمال اليومية، يتولّاها فريقٌ من الجماعة لأمور الطعام والشراب والتجهيز طوال اليوم. عدد خاناتها واحدٌ لكل خمسة حاضرين تقريباً، وتعدّله لذلك اليوم بزرّي − و+ على بطاقتها. ويُحسب لكلّ من خدم عملٌ واحد، ومادّتها المقروءة «آداب الخدمة».</li></ul>`],
@@ -3308,6 +3315,13 @@ const A = {
     document.querySelectorAll('[data-act="skCc"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cc === ds.cc));
   },
   idleSheet(ds){ idleSheet(ds.sid); },
+  // يُعتمد له ما اقتُرح: السطرُ نفسه لا سطرٌ جديد
+  idleTake(ds){
+    const { rows, plan } = planFor(ui.date), i = +ds.i;
+    if (plan.get(i) !== ds.sid) return closeSheet();
+    const { w, a } = rows[i]; (a || rowAsg({ w: w.id }, true)).who = ds.sid;
+    closeSheet(); commit(); toast(`${nm(ds.sid)}: ${w.name}`);
+  },
   idleGive(ds){
     const w = work(ds.w); if (!w || !sheikh(ds.sid)) return;
     S.asg.push({ id: uid(), date: ui.date, workId: w.id, who: ds.sid, by: null, status: 'pending' });
