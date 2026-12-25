@@ -283,6 +283,13 @@ fieldset.fld>legend+*{clear:both}
 .sk-cc .seg{margin:4px 0 10px;max-width:220px}
 .sk-li{display:flex;align-items:stretch;gap:6px}
 .sk-li .s-card{flex:1;min-width:0}
+.fin{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.fin-box{margin-top:14px}
+.fin-box summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;font-weight:700}
+.fin-box summary::-webkit-details-marker{display:none}
+.fin-box summary small{color:var(--muted);font-weight:400}
+.fin-box summary svg.i{width:18px;height:18px;margin-inline-start:auto;color:var(--muted)}
+.fin-box[open] summary svg.i{transform:rotate(180deg)}
 .send-each{margin-top:8px}
 .send-list{margin-bottom:12px}
 .send-list .s-card.sent{background:var(--ok-soft)}
@@ -820,9 +827,17 @@ const sFrom = s => s.from || S.trip.start;
 const sTo = s => s.to || tripEnd();
 const excusedOn = (s, d) => (s.excuses || []).some(e => d >= e.from && d <= e.to);
 const presentOn = (s, d) => d >= sFrom(s) && d <= sTo(s) && !excusedOn(s, d);
+/* من أتمّ خروجه ورجع: يبقى سجلّه في الكشوف، ولا يُعدّ غائباً ولا يُنتظر منه عمل */
+const endedOn = (s, d) => d > sTo(s);
+const endedLast = d => [...S.sheikhs].sort((a, b) => endedOn(a, d) - endedOn(b, d));
+/* عدد الحاضرين، ومعه «من» كذا إن كان في الباقين غائبٌ لم يُتمّ خروجه */
+function presCount(d){
+  const n = S.sheikhs.filter(s => presentOn(s, d)).length, all = S.sheikhs.filter(s => !endedOn(s, d)).length;
+  return `<b>${n}</b>${n < all ? ` من ${all}` : ''}`;
+}
 function absenceReason(s, d){
   if (d < sFrom(s)) return `يلتحق اليوم ${dayNo(sFrom(s))}`;
-  if (d > sTo(s)) return 'انتهت مدة خروجه';
+  if (endedOn(s, d)) return 'أتمّ خروجه';
   const e = (s.excuses || []).find(e => d >= e.from && d <= e.to);
   if (e) return 'معذور' + (e.note ? ` (${e.note})` : '');
   return '';
@@ -1206,7 +1221,7 @@ function viewHome(){
     return `<li class="hw ${k}"><span class="hw-st" title="${label}" aria-label="${label}">${icon}</span>
       <span class="hw-name">${esc(w.name)}${w.opt ? ' <small class="muted">(اختياري)</small>' : ''}</span><span class="hw-who${who ? '' : sug ? ' sug' : ' none'}">${who ? esc(who === GUEST ? (a.guest || 'من خارج الجماعة') : nm(who)) : sug && st !== 'missed' ? `مقترح: ${esc(nm(sug))}` : 'لم يُعيَّن'}</span></li>`;
   }).join('');
-  const pres = S.sheikhs.filter(s => presentOn(s, t)), away = S.sheikhs.filter(s => !presentOn(s, t));
+  const pres = S.sheikhs.filter(s => presentOn(s, t)), away = endedLast(t).filter(s => !presentOn(s, t));
   return `${storageBanner()}${hero}
   ${moveBanner(now)}${yesterdayBanner(t)}${backupBanner()}
   <section class="panel">
@@ -1217,7 +1232,7 @@ function viewHome(){
   </section>
   ${nfHomeCard()}
   <section class="panel">
-    <div class="h-head"><h2>الخارجون</h2><span class="small muted">حاضر <b>${pres.length}</b> من ${S.sheikhs.length}</span></div>
+    <div class="h-head"><h2>الخارجون</h2><span class="small muted">حاضر ${presCount(t)}</span></div>
     <ul class="people">${pres.map(s => `<li><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button>${amirOn(t)?.sid === s.id ? '<span class="tag">الأمير</span>' : ''}</li>`).join('')}</ul>
     ${away.length ? `<ul class="people away">${away.map(s => `<li><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button><span class="small">${esc(absenceReason(s, t))}</span></li>`).join('')}</ul>` : ''}
     <p class="small muted" style="margin:10px 0 0">اضغط الاسم لترى ما أدّاه في الخروج.</p>
@@ -1234,7 +1249,7 @@ function viewToday(){
     <button class="btn primary" data-act="addSheikhs">${I.plus} أضف المشايخ</button></div>`;
   const d = ui.date, n = dayNo(d);
   const pres = S.sheikhs.filter(s => presentOn(s, d));
-  const away = S.sheikhs.filter(s => !presentOn(s, d));
+  const away = S.sheikhs.filter(s => !presentOn(s, d) && !endedOn(s, d));
   const { rows, plan } = planFor(d);
   for (const [i, sid] of plan) rows[i].sug = sid;
   const doneN = rows.filter(r => r.a?.status === 'done').length, tot = rows.filter(counted).length;
@@ -1249,7 +1264,7 @@ function viewToday(){
     <button class="ic" data-act="nextDay" aria-label="اليوم التالي" ${n >= S.trip.days ? 'disabled' : ''}>${I.next}</button>
   </div>
   <div class="prog" role="progressbar" aria-label="ما أُنجز من أعمال اليوم" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${doneN}"><i style="width:${tot ? Math.round(doneN / tot * 100) : 0}%"></i></div>
-  <div class="meta">${place ? `<button class="chip pl-chip" data-act="placesSheet" aria-label="أماكن الخروج: ${esc(place.name)}">${I.pin}${esc(place.name)}</button>` : ''}<span>أُنجز <b>${doneN}</b> من ${tot}</span><span>الحاضرون <b>${pres.length}</b> من ${S.sheikhs.length}</span>
+  <div class="meta">${place ? `<button class="chip pl-chip" data-act="placesSheet" aria-label="أماكن الخروج: ${esc(place.name)}">${I.pin}${esc(place.name)}</button>` : ''}<span>أُنجز <b>${doneN}</b> من ${tot}</span><span>الحاضرون ${presCount(d)}</span>
     ${away.map(s => `<span class="chip warn">${esc(s.name)}: ${esc(absenceReason(s, d))}</span>`).join('')}</div>
   ${yBanner}${backupBanner()}${firstHint()}
   <div class="tools noprint">
@@ -1403,25 +1418,26 @@ function viewReport(){
     .map(([c]) => `<button data-act="repCat" data-cat="${c}" aria-pressed="${c === ui.repCat}">${CATSHORT[c]}</button>`).join('');
   const anyDone = S.asg.some(a => a.status === 'done' && a.date <= U);
   // كم شيخاً حاضراً لم يتولّ كل عمل بعد: هذا ما يبقى ليتدرّب الجميع على كل عمل
-  const left = ws.map(w => S.sheikhs.filter(s => st.pdays[s.id] > 0 && !st.cnt[s.id][w.id]).length);
+  const left = ws.map(w => S.sheikhs.filter(s => st.pdays[s.id] > 0 && !endedOn(s, U) && !st.cnt[s.id][w.id]).length);
+  const people = endedLast(U), fin = s => endedOn(s, U) ? '<small class="fin">أتمّ خروجه</small>' : '';
   const outN = S.asg.filter(a => a.status === 'done' && a.date <= U && a.date >= S.trip.start && (a.by || a.who) === GUEST).length;
   const matrix = ws.length ? `<div class="tablewrap"><table class="matrix${ws.length > 8 ? ' many' : ''}">
     <thead><tr><th class="sticky">الشيخ</th>${ws.map(w => `<th><button class="col-btn" data-act="workRep" data-w="${w.id}">${esc(w.name)}${I.next}</button></th>`).join('')}<th class="tot">المجموع</th></tr></thead>
-    <tbody>${S.sheikhs.map(s => {
+    <tbody>${people.map(s => {
       const eligible = st.pdays[s.id] > 0; let sum = 0;
       const cells = ws.map(w => { const v = st.cnt[s.id][w.id] || 0; sum += v;
-        return !eligible ? '<td class="na">—</td>' : v ? `<td>${v}</td>` : '<td class="zero">0</td>'; }).join('');
-      return `<tr><th class="sticky"><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button></th>${cells}<td class="tot">${sum}</td></tr>`;
+        return !eligible ? '<td class="na">—</td>' : v ? `<td>${v}</td>` : endedOn(s, U) ? '<td class="na">0</td>' : '<td class="zero">0</td>'; }).join('');
+      return `<tr><th class="sticky"><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button>${fin(s)}</th>${cells}<td class="tot">${sum}</td></tr>`;
     }).join('')}</tbody>
     <tfoot><tr><th class="sticky">لم يتولَّه بعد</th>${left.map(n => n ? `<td class="zero">${n}</td>` : `<td class="all" aria-label="تولّاه الجميع">${I.check}</td>`).join('')}<td class="tot"></td></tr></tfoot></table></div>
     <p class="hint scr">${ws.length > 3 ? 'اسحب الجدول جانباً لبقية الأعمال. ' : ''}الخانة الصفراء: لم يتولّ هذا العمل بعد. والأسماء الخضراء تُضغط: اسم العمل يفتح كشفه، واسم الشيخ يفتح كشفه.</p>` : '<p class="muted">لا أعمال في هذا القسم.</p>';
   const part = `<div class="tablewrap"><table class="part">
     <thead><tr><th class="sticky">الشيخ</th><th>حضر</th><th>أدّى</th><th>حصّته</th><th>المشاركة</th></tr></thead>
-    <tbody>${S.sheikhs.map(s => {
+    <tbody>${people.map(s => {
       const sh = st.share[s.id], dn = st.done[s.id], pct = sh > 0 ? Math.round(dn / sh * 100) : null;
       const bar = pct === null ? '<span class="muted">—</span>'
         : `<div class="barw${pct < 70 ? ' low' : ''}"><i><b style="width:${Math.min(100, pct)}%"></b></i><span>${pct}%</span></div>`;
-      return `<tr><th class="sticky"><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button></th><td>${daysWord(st.pdays[s.id]).replace('يوم واحد','1').replace('يومان','2').replace(/ (أيام|يوماً)$/,'')}</td><td>${dn}</td><td>${r1(sh)}</td><td>${bar}</td></tr>`;
+      return `<tr><th class="sticky"><button class="name-btn" data-act="sheikhRep" data-sid="${s.id}">${esc(s.name)}${I.next}</button>${fin(s)}</th><td>${daysWord(st.pdays[s.id]).replace('يوم واحد','1').replace('يومان','2').replace(/ (أيام|يوماً)$/,'')}</td><td>${dn}</td><td>${r1(sh)}</td><td>${bar}</td></tr>`;
     }).join('')}</tbody></table></div>
     <p class="hint">«حصّته» نصيبه العادل من الأعمال المنجزة، محسوباً على الأيام التي حضرها وحدها؛ فمن التحق متأخراً أو عُذر لا يُحسب عليه ما فاته. 100% يعني أنه أدّى نصيبه تماماً.${outN ? ` وما أدّاه ضيفٌ أو زائر من خارج الجماعة (${worksWord(outN)}) لا يدخل في الحصص.` : ''}</p>`;
   return `<h2 class="print-title">كشف الأعمال حتى اليوم ${ui.repDay} من ${S.trip.days} — ${wday(U)} ${fmt(U)}</h2>
@@ -1450,8 +1466,8 @@ function viewReport(){
 }
 function workReport(wid){
   const w = work(wid), U = dateOf(ui.repDay), st = stats(U);
-  const list = S.sheikhs.map((s, i) => ({ s, i, n: st.cnt[s.id][wid] || 0, last: st.last[s.id][wid] || '', eligible: st.pdays[s.id] > 0 }))
-    .sort((a, b) => (b.eligible - a.eligible) || (a.n - b.n) || (a.last < b.last ? -1 : a.last > b.last ? 1 : 0) || (a.i - b.i));
+  const list = S.sheikhs.map((s, i) => ({ s, i, n: st.cnt[s.id][wid] || 0, last: st.last[s.id][wid] || '', eligible: st.pdays[s.id] > 0, ended: endedOn(s, U) }))
+    .sort((a, b) => (a.ended - b.ended) || (b.eligible - a.eligible) || (a.n - b.n) || (a.last < b.last ? -1 : a.last > b.last ? 1 : 0) || (a.i - b.i));
   const nextDay = U < tripEnd() ? addDays(U, 1) : U;
   const turn = list.find(x => x.eligible && presentOn(x.s, nextDay));
   const recs = S.asg.filter(a => a.workId === wid && a.date <= U && a.date >= S.trip.start).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -1469,11 +1485,11 @@ function workReport(wid){
   const log = recs.length ? `${outNote}<div class="grp" style="margin-top:16px">السجلّ يوماً بيوم</div><ul class="log">${recs.map(logLine).join('')}</ul>`
     : '<p class="small muted" style="margin-top:12px">لم يُسجَّل لهذا العمل شيء حتى هذا اليوم.</p>';
   // قائمةٌ لا جدول: الاسم والحالة في سطر، وأيام أدائه تحته؛ فلا تنضغط الأسماء على شاشة الهاتف
-  const elig = list.filter(x => x.eligible), didN = elig.filter(x => x.n).length;
+  const elig = list.filter(x => x.eligible && (!x.ended || x.n)), didN = elig.filter(x => x.n).length;
   const summary = `<p class="meta wr-sum"><span>تولّاه <b>${didN}</b> من ${elig.length}</span>${turn ? `<span>الدور على <b>${esc(turn.s.name)}</b></span>` : ''}</p>`;
   const body = summary + `<ul class="wr">${list.map(x => {
     const ds = daysOf[x.s.id];
-    const state = !x.eligible ? '<span class="small muted">لم يحضر بعد</span>'
+    const state = x.ended ? '<span class="small muted">أتمّ خروجه</span>' : !x.eligible ? '<span class="small muted">لم يحضر بعد</span>'
       : x === turn ? '<span class="chip ok">الدور عليه</span>' : !x.n ? '<span class="chip warn">لم يتولّه</span>' : '';
     return `<li><div class="wr-top"><b>${esc(x.s.name)}</b>${x.n > 1 ? `<span class="small muted">${timesWord(x.n)}</span>` : ''}${state}</div>
       ${ds ? `<div class="wr-days">${ds.map(d => `<span><b>اليوم ${dayNo(d)}</b> ${wday(d)} ${fmtS(d)}</span>`).join('')}</div>` : ''}</li>`;
@@ -1483,20 +1499,20 @@ function workReport(wid){
 function sheikhReport(sid){
   const s = sheikh(sid), U = dateOf(ui.repDay), st = stats(U);
   const sh = st.share[sid], pct = sh > 0 ? Math.round(st.done[sid] / sh * 100) : null;
-  const away = absenceReason(s, clampDate(todayStr()));
+  const now = clampDate(todayStr()), away = absenceReason(s, now), ended = endedOn(s, now);
   const sections = CATS.map(([c, label]) => {
     const ws = S.works.filter(w => w.cat === c && (!w.off || st.cnt[sid][w.id]));
     if (!ws.length) return '';
     const did = ws.filter(w => st.cnt[sid][w.id]), not = ws.filter(w => !st.cnt[sid][w.id]);
     return `<div class="grp">${label}</div>
       ${did.length ? `<div class="chips">${did.map(w => `<span class="chip ok">${esc(w.name)}${st.cnt[sid][w.id] > 1 ? ` · ${timesWord(st.cnt[sid][w.id])}` : ''}</span>`).join('')}</div>` : ''}
-      ${not.length ? `<p class="small muted" style="margin:8px 0 4px">لم يتولَّ بعد:</p><div class="chips">${not.map(w => `<span class="chip warn">${esc(w.name)}</span>`).join('')}</div>` : ''}`;
+      ${not.length ? `<p class="small muted" style="margin:8px 0 4px">${ended ? 'لم يتولَّ:' : 'لم يتولَّ بعد:'}</p><div class="chips">${not.map(w => `<span class="chip${ended ? '' : ' warn'}">${esc(w.name)}</span>`).join('')}</div>` : ''}`;
   }).join('');
   // المشاركة بالشريط نفسه الذي في جدول المشاركة، ثم أربعة أرقامٍ صغيرة، ثم ما تولّاه وما لم يتولّه
   const bar = pct === null ? '<span class="muted">—</span>'
     : `<div class="barw${pct < 70 ? ' low' : ''}"><i><b style="width:${Math.min(100, pct)}%"></b></i><span>${pct}%</span></div>`;
   openSheet(`كشف ${s.name} حتى اليوم ${ui.repDay}`, `<div class="sr-part">
-      <div class="sr-row"><span>المشاركة</span><span class="chip ${away ? 'warn' : 'ok'}">${esc(away || 'حاضر اليوم')}</span></div>
+      <div class="sr-row"><span>المشاركة</span><span class="chip${ended ? '' : away ? ' warn' : ' ok'}">${esc(away || 'حاضر اليوم')}</span></div>
       ${bar}
       <p class="small muted">أدّى ${worksWord(st.done[sid])}${sh > 0 ? ` من حصّةٍ عادلةٍ قدرها ${r1(sh)}` : ''}</p></div>
     <div class="stats">
@@ -1516,17 +1532,19 @@ function periodTxt(s){
 }
 function viewSheikhs(){
   const t = clampDate(todayStr());
-  const presN = S.sheikhs.filter(s => presentOn(s, t)).length;
-  return `<div class="bar"><h2>المشايخ <small>${S.sheikhs.length}</small></h2><button class="btn primary" data-act="addSheikhs">${I.plus} إضافة</button></div>
-  ${S.sheikhs.length ? `<p class="meta"><span>حاضر اليوم <b>${presN}</b> من ${S.sheikhs.length}</span>${presN < S.sheikhs.length ? `<span>غائب <b>${S.sheikhs.length - presN}</b></span>` : ''}</p>
-  <ul class="cards">${S.sheikhs.map(s => {
+  const on = S.sheikhs.filter(s => !endedOn(s, t)), fin = S.sheikhs.filter(s => endedOn(s, t)), awayN = on.filter(s => !presentOn(s, t)).length;
+  const card = s => {
     const r = absenceReason(s, t);
     // زرّا الواتساب والاتصال بجانب البطاقة لا داخلها (رابطٌ داخل زرّ لا يصحّ)، فيُفتحان بضغطةٍ من القائمة
     const wa = waOf(s);
     const quick = s.phone || wa ? `<span class="sk-quick">${wa ? `<a class="ic" href="https://wa.me/${waIntl(wa, ccOf(s))}" target="_blank" rel="noopener" aria-label="واتساب ${esc(s.name)}">${I.wa}</a>` : ''}${s.phone ? `<a class="ic" href="tel:${esc(s.phone.replace(/[^\d+]/g, ''))}" aria-label="اتصال بـ${esc(s.name)}">${I.phone}</a>` : ''}</span>` : '';
     return `<li class="sk-li"><button class="card s-card" data-act="editSheikh" data-sid="${s.id}"><span class="grow"><b>${esc(s.name)}</b><span class="small muted">${esc(periodTxt(s))}${s.home ? ` · ${esc(s.home)}` : ''}</span></span>
-      ${r ? `<span class="chip warn">${esc(r)}</span>` : ''}${s.noTalk ? '<span class="tag soon">لا يُلقي الكلمات بعد</span>' : ''}${I.next}</button>${quick}</li>`;
-  }).join('')}</ul><p class="hint">اضغط الاسم لتعديله، ولتحديد مدة خروجه أو إضافة عذر، أو لكتابة رقمه وسكنه.</p>
+      ${r && !endedOn(s, t) ? `<span class="chip warn">${esc(r)}</span>` : ''}${s.noTalk ? '<span class="tag soon">لا يُلقي الكلمات بعد</span>' : ''}${I.next}</button>${quick}</li>`;
+  };
+  return `<div class="bar"><h2>المشايخ <small>${S.sheikhs.length}</small></h2><button class="btn primary" data-act="addSheikhs">${I.plus} إضافة</button></div>
+  ${S.sheikhs.length ? `<p class="meta"><span>حاضر اليوم ${presCount(t)}</span>${awayN ? `<span>غائب <b>${awayN}</b></span>` : ''}</p>
+  <ul class="cards">${on.map(card).join('')}</ul>
+  ${fin.length ? `<details class="fin-box"><summary>أتمّوا خروجهم <small>${fin.length}</small>${ic('<path d="M6 9l6 6 6-6"/>')}</summary><ul class="cards">${fin.map(card).join('')}</ul><p class="hint">أعمالهم محفوظة في الكشف. ومن رجع للخروج فافتح اسمه ومدِّد مدّته.</p></details>` : ''}<p class="hint">اضغط الاسم لتعديله، ولتحديد مدة خروجه أو إضافة عذر، أو لكتابة رقمه وسكنه.</p>
   ${S.sheikhs.some(s => s.phone || s.wa || s.home) ? `<button class="btn block noprint" data-act="shareContacts">${I.chat} أرسل قائمة تواصل الجماعة</button>` : ''}`
   : '<div class="empty"><p>لم يُضف أحد بعد.</p></div>'}`;
 }
@@ -1997,6 +2015,7 @@ const GUIDE = [
     <li>من <b>الإعدادات ← الخروج</b> اكتب يوم البداية والمدة (3 أيام، 40 يوماً، 4 أشهر…) واضغط «حفظ».</li>
     <li>من <b>المشايخ ← إضافة</b> اكتب اسم كل شيخ في سطر، ثم «إضافة».</li>
     <li>من التحق متأخراً أو رجع قبل الجماعة: اضغط اسمه واختر «مدة خاصة»؛ فلا يُوزَّع عليه خارجها.</li>
+    <li>من <b>أتمّ خروجه</b> لا يظهر في شاشة اليوم، ويُنقل إلى آخر «المشايخ»، وتبقى أعماله في الكشف. فإن عاد فمدِّد مدّته.</li>
     <li>من لا يُحسن الكلمات بعد: اضغط اسمه وعلّم «لا يُلقي الكلمات بعد»؛ فلا يُقترح للبيان والكلام والإعلان، ويبقى في التعليم والخدمة وغيرها حتى يتدرّب. وتُغيَّر الأعمال التي هي كلمات من «الأعمال».</li>
     <li>قائمة الأعمال جاهزة؛ ويمكن تعديلها من <b>الأعمال</b>.</li></ol>`],
   ['كل يوم: التوزيع والتعليم', `<ol>
@@ -2055,7 +2074,7 @@ const GUIDE = [
     <li>تبقى على هاتفك وفي النسخة الاحتياطية، ولا تظهر في الكشف ولا في رسائل الأعمال والزيارات.</li></ul>`],
   ['الكشف', `<ul>
     <li>جدول فيه كم مرة تولّى كل شيخ كل عمل. <b>الخانة الصفراء</b>: لم يتولَّ هذا العمل بعد.</li>
-    <li>الصف الأخير «لم يتولَّه بعد» يبيّن كم شيخاً بقي لكل عمل.</li>
+    <li>الصف الأخير «لم يتولَّه بعد» يبيّن كم شيخاً بقي لكل عمل، ولا يُعدّ فيه من أتمّ خروجه.</li>
     <li>اختر «حتى اليوم…» لترى الكشف إلى يومٍ معيّن، واختر القسم: اليومية أو الأصول أو الآداب.</li>
     <li><b>الأسماء الخضراء تُضغط:</b> اسم الشيخ يفتح ما أدّاه وما بقي عليه، واسم العمل يفتح من تولّاه وعلى من الدور.</li>
     <li>«المشاركة العامة»: أيام حضور كل شيخ، وما أدّى، وحصّته العادلة بحسب حضوره.</li>
